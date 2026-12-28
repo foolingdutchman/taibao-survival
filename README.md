@@ -30,6 +30,14 @@ node pack-text.cjs --watch
 
 监听到 `game-text.json` 保存后会自动重新生成，按 `Ctrl+C` 停止。GitHub Pages 部署时也会自动执行一次同步，无需手动操作。
 
+修改开场介绍后，可用本机中文语音重新生成朗读音频：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File generate-intro-audio.ps1
+```
+
+脚本默认使用系统语音 `Microsoft Huihui Desktop`，并将两段 MP3 写入 `assets/processed/`。
+
 ## 发布更新
 
 `master` 分支配置了 GitHub Pages 自动部署。提交并推送后，GitHub Actions 会自动更新线上游戏：

@@ -24,6 +24,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .opening .introText [data-typing]{min-height:1.35em}
 .opening .introText.typing [data-typing-cursor]:after{content:"";display:inline-block;width:.08em;height:1em;margin-left:.12em;background:currentColor;vertical-align:-.12em;animation:typeCaret .7s steps(1) infinite}
 @keyframes typeCaret{50%{opacity:0}}
+.opening .startGame:disabled{cursor:wait;filter:saturate(.65);opacity:.8}
 .opening .startGame{position:absolute;right:4%;bottom:max(3%,env(safe-area-inset-bottom));width:21%;aspect-ratio:1;border:0;background:transparent;padding:0;color:#fff6e3;font-weight:800;text-shadow:0 1px 3px #5a3a24}
 .opening .startGame{isolation:isolate}
 .opening .startGame img{inset:0;width:100%;height:100%;z-index:-1}
@@ -1443,40 +1444,72 @@ for(const [selector,key] of [['.title','taibao_name'],['.actor','taibao_actor'],
 const introText=opening.querySelector('.introText');
 const introLines=[...introText.querySelectorAll('[data-typing]')];
 const introCopy=introLines.map(line=>line.textContent);
+const introAudioSources=['assets/processed/intro-line-1.mp3','assets/processed/intro-line-2.mp3'];
+const introAudio=introAudioSources.map(src=>{let audio=new Audio(src);audio.preload='auto';audio.volume=.9;return audio});
+let introAnimation=0,introPlaying=false;
 introText.setAttribute('aria-label',introCopy.join(' '));
 introLines.forEach(line=>{line.setAttribute('aria-hidden','true')});
-let introTimer=0;
 function finishIntroTyping(){
- clearTimeout(introTimer);
+ cancelAnimationFrame(introAnimation);
  introText.classList.remove('typing');
  introLines.forEach((line,i)=>{line.textContent=introCopy[i];line.removeAttribute('data-typing-cursor')});
 }
-function typeIntro(){
+function enterGame(){
+ introPlaying=true;
+ introAudio.forEach(audio=>{audio.pause();audio.currentTime=0});
  finishIntroTyping();
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- introLines.forEach(line=>line.textContent='');
- introText.classList.add('typing');
- let lineIndex=0,charIndex=0,characters=Array.from(introCopy[0]);
- const tick=()=>{
-  if(opening.hidden)return finishIntroTyping();
-  introLines.forEach(line=>line.removeAttribute('data-typing-cursor'));
-  introLines[lineIndex].setAttribute('data-typing-cursor','');
-  introLines[lineIndex].textContent+=characters[charIndex++];
-  if(charIndex<characters.length){introTimer=setTimeout(tick,65);return}
-  if(lineIndex<introCopy.length-1){
-   lineIndex++;charIndex=0;characters=Array.from(introCopy[lineIndex]);
-   introTimer=setTimeout(tick,260);
-   return;
-  }
-  introTimer=setTimeout(finishIntroTyping,420);
- };
- introTimer=setTimeout(tick,650);
-}
-typeIntro();
-opening.querySelector('.startGame').addEventListener('click',()=>{
- finishIntroTyping();gameAudio.unlock();gameAudio.update('day',false);gameAudio.effect('click');opening.hidden=true;closeModal();
+ gameAudio.unlock();gameAudio.update('day',false);opening.hidden=true;closeModal();
  log(tr('log.night'));
-});
+}
+function playIntroNarration(){
+ if(introPlaying)return;
+ introPlaying=true;
+ const button=opening.querySelector('.startGame'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ button.disabled=true;button.setAttribute('aria-busy','true');
+ introLines.forEach(line=>line.textContent='');
+ introText.classList.toggle('typing',!reduced);
+ gameAudio.unlock();gameAudio.effect('click');
+ let index=0,ended=false;
+ const finish=()=>{if(ended)return;ended=true;cancelAnimationFrame(introAnimation);setTimeout(enterGame,350)};
+ const typeFromAudio=audio=>{
+  let characters=Array.from(introCopy[index]),cursor=introLines[index],shown=-1;
+  introLines.forEach(line=>line.removeAttribute('data-typing-cursor'));
+  cursor.setAttribute('data-typing-cursor','');
+  const update=()=>{
+   if(ended||opening.hidden)return;
+   let progress=reduced?1:audio.duration?audio.currentTime/audio.duration:0;
+   let count=Math.min(characters.length,Math.max(1,Math.floor(characters.length*progress)));
+   if(reduced)count=characters.length;
+   if(count!==shown){cursor.textContent=characters.slice(0,count).join('');shown=count}
+   introAnimation=requestAnimationFrame(update);
+  };
+  if(reduced)cursor.textContent=introCopy[index];
+  update();
+ };
+ const next=()=>{
+  cancelAnimationFrame(introAnimation);
+  if(index>=introAudio.length){finish();return}
+  let audio=introAudio[index];
+  audio.onended=()=>{index++;next()};
+  audio.onerror=()=>finish();
+  typeFromAudio(audio);
+  audio.play().catch(()=>{
+   cancelAnimationFrame(introAnimation);
+   if(reduced){
+    introLines[index].textContent=introCopy[index];
+    setTimeout(()=>{index++;next()},350);
+   }
+   else{
+    const line=introLines[index],characters=Array.from(introCopy[index]);
+    let shown=0,start=performance.now(),duration=characters.length*55;
+    const fallback=now=>{shown=Math.min(characters.length,Math.floor((now-start)/55));line.textContent=characters.slice(0,shown).join('');if(shown<characters.length)introAnimation=requestAnimationFrame(fallback);else{index++;next()}};
+    introAnimation=requestAnimationFrame(fallback);
+   }
+  });
+ };
+ next();
+}
+opening.querySelector('.startGame').addEventListener('click',playIntroNarration);
 $('soundToggle').onclick=()=>{
  let enabled=gameAudio.toggle();
  $('soundToggle').textContent=enabled?'♫':'×';
