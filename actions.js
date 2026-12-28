@@ -113,8 +113,17 @@ window.SURVIVAL_ACTIONS = (() => {
 
   function sleep(state, campType) {
     const hours = config.sleep.hours[campType];
+    const food = state.food - hours * config.sleep.foodPerHour;
+    const water = state.water - hours * config.sleep.waterPerHour;
+    const seconds = hours * 60 / window.SURVIVAL_BALANCE.clock.minutesPerSecond;
+    const healthLoss = Object.entries(window.SURVIVAL_BALANCE.healthLossPerSecond)
+      .reduce((total, [key, rate]) => {
+        if (key === 'st') return total;
+        const needs = { food, water };
+        return total + (rules().low(needs[key]) ? rate : 0);
+      }, 0) * seconds;
     applyEffects(state, {
-      hp: hours * config.sleep.healthPerHour,
+      hp: hours * config.sleep.healthPerHour - healthLoss,
       st: hours * config.sleep.staminaPerHour,
       food: -hours * config.sleep.foodPerHour,
       water: -hours * config.sleep.waterPerHour
