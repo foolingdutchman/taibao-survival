@@ -89,23 +89,33 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .gameClock{background:#1b322aeb;border:1px solid #78906a;border-radius:12px;padding:8px 9px;color:#eef4dd;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pointMark.lowStamina{border-color:#e9a376;color:#ffe1b1}
 @keyframes openAppear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-.overlay.campOverlay{align-items:flex-end;justify-content:center;background:transparent;backdrop-filter:none;padding:0 10px max(12px,env(safe-area-inset-bottom));pointer-events:none}
-.campOverlay .dialog{pointer-events:auto;width:min(620px,100%);max-height:42%;padding:12px 14px;border-radius:18px;background:#1b3027;box-shadow:0 3px 16px #14241c55}
-.campOverlay .dialog h2{font-size:18px;margin:0 0 4px}
-.campOverlay .dialog p{font-size:12px;margin:2px 0 8px;line-height:1.4}
-.campOverlay .choices{display:flex;flex-direction:row;gap:7px;align-items:stretch}
-.campOverlay .choice{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:3px;padding:8px 4px;text-align:center}
+.overlay.campOverlay{align-items:flex-end;justify-content:center;background:transparent;backdrop-filter:none;padding:0 max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));pointer-events:none}
+.campOverlay .dialog{pointer-events:auto;width:min(620px,100%);height:min(290px,46%);max-height:46%;padding:0 0 112px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;display:flex;flex-direction:column;justify-content:flex-end;position:relative;color:#fff6e3;animation:bottomDialogIn .36s cubic-bezier(.2,.75,.2,1) both}
+.campOverlay .dialog:after{content:"";position:absolute;left:-1%;right:-1%;bottom:-4px;height:102px;border-style:solid;border-width:0 44px;border-image:url("assets/processed/dialogs/bottom-board.webp") 0 290 fill stretch;z-index:-1;pointer-events:none}
+.campOverlay .dialog h2,.campOverlay .dialog p{color:#fff6e3;text-shadow:0 0 2px #5a3a24,2px 2px 0 #5a3a24,-1px -1px 0 #5a3a24}
+.campOverlay .dialog h2{font-size:18px;margin:0 7% 4px}
+.campOverlay .dialog p{font-size:13px;margin:2px 7% 8px;line-height:1.45}
+.campOverlay .choices{display:flex;flex-direction:row;gap:5px;align-items:stretch;padding:0 8% 5px}
+.campOverlay .choice{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:2px;padding:7px 3px;text-align:center;color:#fff6e3;background:transparent;border:0;box-shadow:none;text-shadow:0 1px 2px #5a3a24}
+.campOverlay .choice:hover:not(:disabled){background:#fff3d21f;border:0;border-radius:8px}
 .campOverlay .choice .ico{width:auto;font-size:21px;line-height:1.1}
 .campOverlay .choice strong{font-size:14px}
-.campOverlay .choice small{font-size:10px;line-height:1.3;margin-top:3px}
+.campOverlay .choice small{font-size:10px;line-height:1.3;margin-top:2px;color:#fff0ce}
+.campOverlay .dialogfoot{padding:0 8%;gap:10px}
+.campOverlay .dialogfoot button,.campOverlay .primary{background:#a96f32;border:1px solid #68401e;color:#fff6e3;box-shadow:0 2px 0 #5b3419}
+.campOverlay .dialogfoot button:hover:not(:disabled),.campOverlay .primary:hover:not(:disabled){background:#bd803c;color:#fff6e3}
 .dialog .bagHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bagHeader button{font-size:12px;padding:7px 10px;white-space:nowrap}
 .campOverlay .dialog{scrollbar-width:none}
 .campOverlay .dialog::-webkit-scrollbar{display:none}
-.campOverlay .bagHeader{position:sticky;top:-12px;z-index:1;background:#1b3027;padding:7px 0}
+.campOverlay .bagHeader{position:sticky;top:-12px;z-index:1;background:transparent;padding:7px 8%}
 .campOverlay .dialog{overscroll-behavior:contain;scrollbar-width:none}
 .campOverlay .items{gap:6px;grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}
-.campOverlay .item{border-radius:12px;background:#294335;padding:8px 4px}
+.campOverlay .item{border-radius:10px;background:transparent;border:0;padding:8px 4px;color:#fff6e3;text-shadow:0 1px 2px #5a3a24}
+.app.bottom-dialog-open .hud{visibility:hidden}
+.app.bottom-dialog-open .exploreLayer,.app.bottom-dialog-open .forkLayer{visibility:hidden}
+@keyframes bottomDialogIn{from{opacity:0;transform:translateX(105%)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.campOverlay .dialog{animation:none}}
 .searchPulse{display:inline-block;width:12px;height:12px;border:2px solid #79966c;border-top-color:#f3d489;border-radius:50%;animation:searchSpin .8s linear infinite}
 @keyframes searchSpin{to{transform:rotate(360deg)}}
 .sleepFade{position:absolute;inset:0;background:#080d12;z-index:20;pointer-events:none;opacity:0}
@@ -428,7 +438,9 @@ function spawn(){
  $('leaveExplore').onclick=()=>{if(!modal){endExplore();log(tr('exploration.leaveLog'))}};
 function show(kind,html,cls=''){
  if(kind==='discovery')gameAudio.effect('click',.45);
- $('overlay').classList.toggle('campOverlay',['rest','campMenu','campConfirm'].includes(kind)||!!campScene);
+ let bottom=['rest','campMenu','campConfirm'].includes(kind)||!!campScene;
+ $('overlay').classList.toggle('campOverlay',bottom);
+ document.querySelector('.app').classList.toggle('bottom-dialog-open',bottom);
   $('forkLayer').hidden=true;
  modal=kind;$('dialog').className='dialog '+cls;$('dialog').innerHTML=html;decorateDialog();$('overlay').classList.add('show');update();
 }
@@ -448,7 +460,7 @@ function decorateDialog(){
   dialog.append(stage,paper);
  }else dialog.appendChild(paper);
 }
-function closeModal(){modal='';$('overlay').classList.remove('show','campOverlay');update()}
+function closeModal(){modal='';$('overlay').classList.remove('show','campOverlay');document.querySelector('.app').classList.remove('bottom-dialog-open');update()}
 function choice(icon,title,desc,fn,disabled=false){
  return '<button class="choice" data-act="'+fn+'" '+(disabled?'disabled':'')+'><span class="ico">'+icon+'</span><span><strong>'+title+'</strong><small>'+desc+'</small></span></button>';
 }
