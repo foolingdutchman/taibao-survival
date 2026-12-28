@@ -30,6 +30,18 @@ node pack-text.cjs --watch
 
 监听到 `game-text.json` 保存后会自动重新生成，按 `Ctrl+C` 停止。GitHub Pages 部署时也会自动执行一次同步，无需手动操作。
 
+## 修改玩家操作数值
+
+玩家操作的统一结算入口集中在 `actions.js`：
+
+- `config.travel`：正常行走、加速行走
+- `config.explore`：探索获得数量范围
+- `config.sleep`：睡眠时长、生命/体力恢复、饱腹/饮水消耗
+- `config.camp`：营地动画时长、建造耗时、营地制作材料与产出
+- `explore`、`useItem`、`hunt`、`encounter`：探索、使用物品、狩猎、遭遇结算
+
+修改数值时优先调整 `actions.js`，不要在 `index.html` 或 `camp-flow.js` 中重复添加属性与背包增减。
+
 修改开场介绍后，可用本机中文语音重新生成朗读音频：
 
 ```powershell

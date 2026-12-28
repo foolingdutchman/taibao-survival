@@ -104,7 +104,7 @@ window.SURVIVAL_EXPLORATION = {
   foodCost: 3,
   waterCost: 4,
   timeHours: 1,
-  animationMs: 2500,
+  animationMs: 2000,
   dangerDay: .22,
   dangerNight: .42,
   emptyChance: .15,

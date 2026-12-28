@@ -55,6 +55,8 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .dialogStage{display:grid;grid-template-columns:124px minmax(0,1fr);align-items:end;min-height:128px;margin:0 2px -25px;position:relative;z-index:2}
 .dialogAvatar{display:flex;align-items:flex-end;justify-content:center;min-width:0}
 .dialogStage .avatarArt{width:124px;height:146px;margin:0;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 4px #14251a44)}
+.dialogSearchActor{display:flex;align-items:flex-end;justify-content:center;min-width:0}
+.dialogSearchActor img{display:block;width:124px;height:168px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 4px #14251a44)}
 .dialogSpeech{min-width:0;min-height:94px;border-style:solid;border-width:34px 24px 34px 78px;border-image:url("assets/processed/dialogs/speech.webp") 220 260 220 560 fill stretch;padding:0;display:flex;align-items:center;transform:translateY(-44px)}
 .dialogSpeech h2{margin:0;color:#5a3a24;font-size:18px;line-height:1.35}
 .dialogPaper{position:relative;z-index:1;border-style:solid;border-width:31px 34px;border-image:url("assets/processed/dialogs/parchment.webp") 190 220 fill stretch;padding:42px 30px 31px;min-height:150px;color:#5a3a24}
@@ -78,6 +80,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 @media(max-width:420px){
  .dialogStage{grid-template-columns:105px minmax(0,1fr);min-height:112px;margin-bottom:-21px}
  .dialogStage .avatarArt{width:105px;height:125px}
+ .dialogSearchActor img{width:105px;height:145px}
  .dialogSpeech{border-width:29px 20px 29px 66px;min-height:82px;transform:translateY(-38px)}
  .dialogSpeech h2{font-size:16px}
  .dialogPaper{border-width:27px 29px;padding:38px 24px 26px}
@@ -246,6 +249,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 <script src="mountains-art.js"></script>
 <script src="resources.js"></script>
 <script src="survival.js"></script>
+<script src="actions.js"></script>
 <script src="camp-flow.js"></script>
 <script src="map.js"></script>
 <script src="map-art.js"></script>
@@ -264,12 +268,13 @@ const segmentLength=mapConfig.segmentLength;
 const regions={草甸:tr('map.regions.meadow'),森林:tr('map.regions.forest'),河岸:tr('map.regions.river'),山路:tr('map.regions.mountain'),丛林:tr('map.regions.jungle'),沼泽:tr('map.regions.swamp'),沙漠:tr('map.regions.desert'),雪原:tr('map.regions.snowfield'),雪山:tr('map.regions.snowMountain')};
  const goods=window.SURVIVAL_RESOURCES,restTypes=window.SURVIVAL_REST,exploreCfg=window.SURVIVAL_EXPLORATION;
 const balance=window.SURVIVAL_BALANCE,rules=window.SURVIVAL_RULES;
+const actions=window.SURVIVAL_ACTIONS;
 const escapeHtml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const visual=k=>goods[k].image?'<img class="resourcePic" src="'+escapeHtml(goods[k].image)+'" alt="">':escapeHtml(goods[k].icon||'◆');
 const consumeKeys=()=>Object.keys(goods).filter(k=>goods[k].use?.type==='consume');
-function hasCost(cost){return Object.entries(cost).every(([k,n])=>(s.bag[k]||0)>=n)}
+function hasCost(cost){return actions.canAfford(s,cost)}
 function costLabel(cost){return Object.entries(cost).map(([k,n])=>(goods[k]?.name||k)+' '+n).join(tr('common.listSeparator'))}
-function applyEffects(effects){Object.assign(s,rules.apply(s,effects))}
+function applyEffects(effects){actions.applyEffects(s,effects)}
 let currentAnimal=null;
 const animals=window.SURVIVAL_ANIMALS,animalRules=window.SURVIVAL_ANIMAL_RULES;
 const art={...(window.GAME_ART||{}),...(window.GAME_ANIMAL_ART||{}),...(window.GAME_SHELTER_ART||{}),...(window.GAME_UPDATE_ART||{})},artImages={};
@@ -311,7 +316,7 @@ function advanceNeeds(dt,activity='search'){
  let previous=s.clock;s.clock+=Math.max(0,dt)*balance.clock.minutesPerSecond/60;
  let day=Math.floor(s.clock/24),warning=day*24+balance.clock.warning;
  if(previous<warning&&s.clock>=warning&&s.warningDay!==day){s.warningDay=day;s.nightNotice=true}
- Object.assign(s,rules.advance(s,dt,activity,biome()));
+ actions.advance(s,dt,activity,biome());
 }
 const icon=k=>artIcon(({hp:'ui_life',st:'ui_power',food:'ui_full',water:'ui_thirsty'})[k])||'<svg aria-hidden="true"><use href="#i-'+k+'"/></svg>';
 for(const [id,key] of Object.entries({mapBtn:'ui_map',logBtn:'ui_note',bagBtn:'ui_bag',campBtn:'ui_shelter'})){
@@ -388,10 +393,11 @@ function spawn(){
    show('lowExplore','<h2>'+tr('exploration.lowStaminaTitle')+'</h2><p>'+tr('exploration.lowStaminaBody',{cost:exploreCfg.staminaCost,current:Math.floor(s.st)})+'</p><button class="primary" data-act="close">'+tr('common.confirm')+'</button>');return;
   }
    p.done=true;
-  show('searching','<h2><i class="searchPulse"></i> '+tr('exploration.searchingTitle')+'</h2><p>'+tr('exploration.searchingBody',{cost:exploreCfg.staminaCost})+'</p>');
+  let searchState=rules.low(s.food)?'empty_bully':'full_bully';
+  show('searching','<h2><i class="searchPulse"></i> '+tr('exploration.searchingTitle')+'</h2><div class="dialogSearchActor"><img id="searchFrame" data-state="'+searchState+'" src="assets/processed/search/'+searchState+'_01.webp" alt=""></div><p>'+tr('exploration.searchingBody',{cost:exploreCfg.staminaCost})+'</p>');
   await Promise.all([gameAudio.untilEnd('explore',exploreCfg.animationMs),new Promise(resolve=>setTimeout(resolve,exploreCfg.animationMs))]);
   if(!exploring||s.ended||modal!=='searching')return;
-  applyEffects({st:-exploreCfg.staminaCost,food:-(exploreCfg.foodCost||0),water:-(exploreCfg.waterCost||0)});
+  actions.explore(s,exploreCfg);
   advanceNeeds(hoursToSeconds(exploreCfg.timeHours),'search');refreshExplore();
   if(s.hp<=0){endExplore();finish(false);return}
  let roll=Math.random(),danger=clamp((night()?exploreCfg.dangerNight:exploreCfg.dangerDay)*(biome().dangerRate||1),0,1-exploreCfg.emptyChance);
@@ -408,8 +414,8 @@ function spawn(){
   }
   let rollWeight=Math.random()*total,kind=pool[pool.length-1][0];
   for(const [k,w] of pool){rollWeight-=w;if(rollWeight<0){kind=k;break}}
-  let qty=1+Math.floor(Math.random()*Math.max(1,exploreCfg.maxQuantity));
-  s.bag[kind]+=qty;log(tr('exploration.foundLog',{item:goods[kind].name,quantity:qty}));pickup(kind,qty);
+  let qty=actions.exploreQuantity(exploreCfg.maxQuantity);
+  actions.loot(s,kind,qty);log(tr('exploration.foundLog',{item:goods[kind].name,quantity:qty}));pickup(kind,qty);
  }
  function continueExplore(){
   closeModal();
@@ -429,14 +435,16 @@ function show(kind,html,cls=''){
 function decorateDialog(){
  let dialog=$('dialog');
  if($('overlay').classList.contains('campOverlay'))return;
- let avatarImage=dialog.querySelector('.avatarArt'),heading=dialog.querySelector('h2');
+ let avatarImage=dialog.querySelector('.avatarArt'),searchAvatar=dialog.querySelector('.dialogSearchActor'),heading=dialog.querySelector('h2');
  let paper=document.createElement('div');paper.className='dialogPaper';
  while(dialog.firstChild)paper.appendChild(dialog.firstChild);
- if(avatarImage&&heading){
+ if((avatarImage||searchAvatar)&&heading){
   let stage=document.createElement('div');stage.className='dialogStage';
   let portrait=document.createElement('div');portrait.className='dialogAvatar';
   let speech=document.createElement('div');speech.className='dialogSpeech';
-  portrait.appendChild(avatarImage);speech.appendChild(heading);stage.append(portrait,speech);
+  if(searchAvatar)stage.append(searchAvatar,speech);
+  else{portrait.appendChild(avatarImage);stage.append(portrait,speech)}
+  speech.appendChild(heading);
   dialog.append(stage,paper);
  }else dialog.appendChild(paper);
 }
@@ -460,10 +468,9 @@ function supplyMenu(){
 function use(kind){
  let g=goods[kind];if(!g||!s.bag[kind]||s.ended||modal==='sleep'||g.use?.type!=='consume')return;
  gameAudio.effect(['water','fruitTea'].includes(kind)?'drink':'eat');
- let before=snapshot();s.bag[kind]--;
+ let before=snapshot();if(!actions.useItem(s,kind,g))return;
  let message;
  if(typeof g.onUse==='function')message=g.onUse(s,{applyEffects,clamp,log});
- else applyEffects(g.use.effects);
  log(message||g.use.message||tr('rest.usedDefault',{item:g.name}));
  resultDialog('satisfied',tr('rest.usedTitle',{item:escapeHtml(g.name)}),changes(before),campScene?'campBack':'resultOK');update();
 }
@@ -551,12 +558,12 @@ function encounter(){
   '<p>'+tr('animals.dangerDescription')+'</p><div class="choices">'+options+'</div>','danger');
 }
 function huntAnimal(){
- let animal=animals.species[currentAnimal],result=animalRules.hunt(currentAnimal,s.st);
+ let animal=animals.species[currentAnimal],result=actions.hunt(s,currentAnimal);
  if(!animal||!result)return;
- applyEffects({st:-result.cost});advanceNeeds(animals.huntTime,'search');
+ advanceNeeds(animals.huntTime,'search');
  if(s.hp<=0){endExplore();currentAnimal=null;finish(false);return}
  if(result.quantity>0){
-  let key=animals.meatResource,g=goods[key];s.bag[key]=(s.bag[key]||0)+result.quantity;
+  let key=animals.meatResource,g=goods[key];actions.loot(s,key,result.quantity);
   log(tr('animals.meatLog',{animal:animal.name,quantity:result.quantity}));
   show('preyResult','<h2>'+tr('animals.meatTitle')+'</h2>'+avatar('suprised')+
    '<div class="pickupHero">'+visual(key)+'</div><h2>'+escapeHtml(g.name)+' '+tr('common.quantity',{quantity:result.quantity})+'</h2><p>'+escapeHtml(g.description)+'</p>'+
@@ -633,9 +640,9 @@ $('dialog').addEventListener('click',e=>{
  else if(a==='animalDone')finishAnimal();
  else if(a.startsWith('encounter:')){
   let key=a.slice(10),rule=balance.encounters[key];if(!rule||key!=='escape'&&s.st<rule.stamina)return;
-  let before=snapshot();Object.assign(s,rules.encounter(s,key));
+  let before=snapshot();
   let rate=animals.species[currentAnimal]?.damageRate||1;
-   if(rule.health&&rate!==1)applyEffects({hp:-rule.health*(rate-1)});
+  actions.encounter(s,key,rate);
    log(tr('animals.encounterLog',{animal:animals.species[currentAnimal]?.name||tr('common.unknownAnimal'),choice:rule.name}));
   resultDialog('injured',key==='dodge'?tr('animals.dodgeResult'):tr('animals.encounterDone'),changes(before),'injuryOK');
  }else if(a==='start')closeModal();
@@ -678,7 +685,7 @@ function tick(dt){
  s.walk+=dt;s.boost=Math.max(0,s.boost-dt);
  advanceNeeds(dt,'walk');
  if(s.hp<=0){finish(false);return}
-  s.pos=Math.min(segmentLength,s.pos+dt*(s.boost>0?2.5:1.7)*(night()?balance.nightMovementMultiplier:1));
+  s.pos=Math.min(segmentLength,s.pos+actions.travelDistance(dt,s.boost>0,night(),balance.nightMovementMultiplier));
  if(checkWarnings())return;
  if(s.pos>=segmentLength){fork();return}
   let group=objects.find(g=>!g.visited&&s.pos>=g.at);
@@ -1482,6 +1489,12 @@ function frame(now){
  if(image&&frames.length){
   let key=frames[Math.floor(now/animals.runFrameMs)%frames.length];
   if(image.dataset.frame!==key){image.src=art[key];image.dataset.frame=key}
+ }
+ let searchImage=$('searchFrame');
+ if(searchImage){
+  let frameNumber=1+Math.floor(now/180)%4;
+  let src='assets/processed/search/'+searchImage.dataset.state+'_'+String(frameNumber).padStart(2,'0')+'.webp';
+  if(searchImage.getAttribute('src')!==src)searchImage.src=src;
  }
  if(campScene)tickCamp(dt);
  else if(!sceneTransition)tick(dt);

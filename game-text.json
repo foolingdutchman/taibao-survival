@@ -241,7 +241,7 @@
     "title": "营地休息",
     "paused": "营地时间已暂停，选择操作后时间才会流逝。",
     "sleep": "睡觉",
-    "sleepDescription": "睡眠 {hours} 小时，恢复体力并消耗饱腹和饮水",
+    "sleepDescription": "睡眠 {hours} 小时，恢复生命和体力，并消耗饱腹和饮水",
     "bagDescription": "查看和使用物资",
     "leaveDescription": "结束休息，继续前进",
     "leaveTitle": "确认离开营地？",

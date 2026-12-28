@@ -61,10 +61,5 @@ window.SURVIVAL_RULES = (() => {
     return { hp: next.hp, st: next.st, food: next.food, water: next.water, t: next.t };
   }
 
-  function encounter(state, choice) {
-    const rule = config.encounters[choice];
-    if (!rule) return {};
-    return apply(state, { st: -rule.stamina, hp: -rule.health });
-  }
-  return { clamp, low, apply, advance, encounter };
+  return { clamp, low, apply, advance };
 })();

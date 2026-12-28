@@ -5,9 +5,9 @@ function night(){let h=clockHour();return h>=balance.clock.dusk||h<balance.clock
 function hoursToSeconds(h){return h*60/balance.clock.minutesPerSecond}
 function doRest(kind){
  let r=restTypes[kind];if(!r||!hasCost(r.cost))return;
+ if(!actions.startRest(s,r))return;
  transitionCampView(true);
  if(kind!=='openRest')gameAudio.effect('building');
- for(const [k,n] of Object.entries(r.cost))s.bag[k]-=n;
  endExplore();
  let type=kind==='tent'?'simple':kind==='hut'?'solid':'open';
  campScene={kind,type,phase:type==='open'?'approach':'build',elapsed:0,fire:false};
@@ -18,9 +18,9 @@ function campActions(){
  let c=campScene;if(!c)return;
  c.phase='menu';c.elapsed=0;
  let teaIcon=art.camp_cook_tea_1?'<img class="artIcon" src="'+art.camp_cook_tea_1+'" alt="">':'🍵';
- let fire=c.fire?choice('🔥',tr('camp.cookMeat'),tr('camp.cookMeatCost'),'cookMeat',!s.bag.raw_meat)+choice(teaIcon,tr('camp.brewTea'),tr('camp.brewTeaCost'),'brewTea',!s.bag.food||!s.bag.water):
- choice('🔥',tr('camp.lightFire'),tr('camp.lightFireCost'),'lightFire',!s.bag.wood);
- let hours=({open:2,simple:4,solid:6})[c.type];
+ let fire=c.fire?choice('🔥',tr('camp.cookMeat'),tr('camp.cookMeatCost'),'cookMeat',!actions.canAfford(s,actions.config.camp.actions.cookMeat.cost))+choice(teaIcon,tr('camp.brewTea'),tr('camp.brewTeaCost'),'brewTea',!actions.canAfford(s,actions.config.camp.actions.brewTea.cost)):
+ choice('🔥',tr('camp.lightFire'),tr('camp.lightFireCost'),'lightFire',!actions.canAfford(s,actions.config.camp.actions.lightFire.cost));
+ let hours=actions.config.sleep.hours[c.type];
  show('campMenu','<h2>'+tr('camp.title')+'</h2><p>'+tr('camp.paused')+'</p><div class="choices">'+fire+
  choice(actionIcon('sleep','💤'),tr('camp.sleep'),tr('camp.sleepDescription',{hours}),'campSleep')+
  choice(actionIcon('bag','🎒'),tr('hud.bag'),tr('camp.bagDescription'),'campBag')+
@@ -35,10 +35,10 @@ function campAction(key){
  if(key==='campBag'){bagMenu();return}
  if(key==='campExit'){transitionCampView(false);campScene=null;closeModal();log(tr('camp.leftLog'));return}
  if(['campSleep','lightFire','cookMeat','brewTea'].includes(key))gameAudio.effect(({campSleep:'sleep',lightFire:'fire',cookMeat:'eat',brewTea:'drink'})[key]);
- if(key==='campSleep'){c.phase='sleeping';c.elapsed=0;c.duration=2.4;c.before=snapshot();c.action=key;c.sleepApplied=false;}
- else if(key==='lightFire'&&!c.fire&&s.bag.wood){s.bag.wood--;c.fire=true;c.phase='activity';c.elapsed=0;c.duration=1.8;c.action=key;}
- else if(key==='cookMeat'&&c.fire&&s.bag.raw_meat){s.bag.raw_meat--;c.phase='activity';c.elapsed=0;c.duration=1.8;c.action=key;}
- else if(key==='brewTea'&&c.fire&&s.bag.food&&s.bag.water){s.bag.food--;s.bag.water--;c.phase='activity';c.elapsed=0;c.duration=1.8;c.action=key;}
+ if(key==='campSleep'){c.phase='sleeping';c.elapsed=0;c.duration=actions.config.camp.sleepDuration;c.before=snapshot();c.action=key;c.sleepApplied=false;}
+ else if(key==='lightFire'&&!c.fire&&actions.canAfford(s,actions.config.camp.actions.lightFire.cost)){actions.startCampAction(s,key);c.fire=true;c.phase='activity';c.elapsed=0;c.duration=actions.config.camp.activityDuration;c.action=key;}
+ else if(key==='cookMeat'&&c.fire&&actions.canAfford(s,actions.config.camp.actions.cookMeat.cost)){actions.startCampAction(s,key);c.phase='activity';c.elapsed=0;c.duration=actions.config.camp.activityDuration;c.action=key;}
+ else if(key==='brewTea'&&c.fire&&actions.canAfford(s,actions.config.camp.actions.brewTea.cost)){actions.startCampAction(s,key);c.phase='activity';c.elapsed=0;c.duration=actions.config.camp.activityDuration;c.action=key;}
  else return;
  modal='sleep';$('overlay').classList.remove('show');
 }
@@ -50,9 +50,9 @@ function tickCamp(dt){
   $('sleepFade').style.opacity=opacity;
   if(c.elapsed>=.9&&!c.sleepApplied){
    c.sleepApplied=true;
-   let hours=({open:2,simple:4,solid:6})[c.type];
+   let hours=actions.config.sleep.hours[c.type];
    advanceNeeds(hoursToSeconds(hours),'rest');
-   applyEffects({st:hours*15,food:-hours*2,water:-hours*3});s.rest++;
+   actions.sleep(s,c.type);
    log(tr('camp.sleptLog',{hours}));update();
   }
   if(c.elapsed>=c.duration){
@@ -63,22 +63,21 @@ function tickCamp(dt){
   }
   return;
  }
- let duration=c.phase==='build'?(c.type==='solid'?3.2:2.4):c.phase==='approach'?1.1:c.duration;
+ let duration=c.phase==='build'?actions.config.camp.buildDuration[c.type]:c.phase==='approach'?actions.config.camp.openApproachDuration:c.duration;
  let step=Math.min(dt,Math.max(0,duration-c.elapsed));c.elapsed+=step;
  if(s.hp<=0){campScene=null;finish(false);return}
  if(c.elapsed<duration)return;
  c.elapsed=0;
  if(c.phase==='build'){
-  advanceNeeds(hoursToSeconds(c.type==='solid'?2:1),'rest');
+  advanceNeeds(hoursToSeconds(actions.config.camp.buildTimeHours[c.type]),'rest');
   if(s.hp<=0){campScene=null;finish(false);return}
   c.phase='approach';update();return;
  }
  if(c.phase==='approach'){campActions();return}
  if(c.phase==='activity'){
-  advanceNeeds(hoursToSeconds(.5),'rest');
+  advanceNeeds(hoursToSeconds(actions.config.camp.activityTimeHours),'rest');
   if(s.hp<=0){campScene=null;finish(false);return}
-  if(c.action==='cookMeat')s.bag.cookedMeat++;
-  if(c.action==='brewTea')s.bag.fruitTea++;
+  actions.finishCampAction(s,c.action);
   log(c.action==='lightFire'?tr('camp.fireLog'):c.action==='cookMeat'?tr('camp.meatLog'):tr('camp.teaLog'));campActions();
  }
 }
