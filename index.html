@@ -55,7 +55,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .dialogStage{display:grid;grid-template-columns:124px minmax(0,1fr);align-items:end;min-height:128px;margin:0 2px -25px;position:relative;z-index:2}
 .dialogAvatar{display:flex;align-items:flex-end;justify-content:center;min-width:0}
 .dialogStage .avatarArt{width:124px;height:146px;margin:0;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 4px #14251a44)}
-.dialogSpeech{min-width:0;min-height:94px;border-style:solid;border-width:34px 24px 34px 78px;border-image:url("assets/processed/dialogs/speech.webp") 220 260 220 560 fill stretch;padding:0;display:flex;align-items:center}
+.dialogSpeech{min-width:0;min-height:94px;border-style:solid;border-width:34px 24px 34px 78px;border-image:url("assets/processed/dialogs/speech.webp") 220 260 220 560 fill stretch;padding:0;display:flex;align-items:center;transform:translateY(-44px)}
 .dialogSpeech h2{margin:0;color:#5a3a24;font-size:18px;line-height:1.35}
 .dialogPaper{position:relative;z-index:1;border-style:solid;border-width:31px 34px;border-image:url("assets/processed/dialogs/parchment.webp") 190 220 fill stretch;padding:42px 30px 31px;min-height:150px;color:#5a3a24}
 .dialogPaper h2{margin:0 0 8px;color:#5a3a24;font-size:21px}
@@ -78,7 +78,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 @media(max-width:420px){
  .dialogStage{grid-template-columns:105px minmax(0,1fr);min-height:112px;margin-bottom:-21px}
  .dialogStage .avatarArt{width:105px;height:125px}
- .dialogSpeech{border-width:29px 20px 29px 66px;min-height:82px}
+ .dialogSpeech{border-width:29px 20px 29px 66px;min-height:82px;transform:translateY(-38px)}
  .dialogSpeech h2{font-size:16px}
  .dialogPaper{border-width:27px 29px;padding:38px 24px 26px}
 }
