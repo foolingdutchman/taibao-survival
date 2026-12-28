@@ -212,8 +212,8 @@
     "winBody": "下一关将有更多节点和路线连接，当前状态与背包会保留。",
     "loseBody": "生命值降至零。下次注意补给和休息。",
     "summary": "累计用时 {time} 秒 · 生命 {health} · 休息 {rests} 次<br>本关经过 {nodes} 个节点",
-    "next": "进入下一关",
-    "retry": "再次远征"
+    "next": "前往下一关",
+    "retry": "重新再来"
   },
   "pause": {
     "title": "已暂停",

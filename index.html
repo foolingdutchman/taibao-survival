@@ -31,6 +31,26 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .opening .startGame:active{transform:translateY(5px)}
 .opening .startGame,.opening .startGame:hover:not(:disabled),.opening .startGame:active,.opening .startGame:focus{background:transparent;border:0;box-shadow:none;-webkit-tap-highlight-color:transparent}
 .opening .startGame:focus:not(:focus-visible){outline:none}
+.endingScreen{position:absolute;inset:0;z-index:45;overflow:hidden}
+.endingScreen[hidden]{display:none}
+.endingBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.endingScreen.failed .endingBg{filter:saturate(.3) brightness(.65) contrast(.92)}
+.endingTitle{position:absolute;top:7%;left:14%;width:72%;height:23%;object-fit:contain;filter:drop-shadow(0 4px 4px #38241633);z-index:3}
+.endingActor{position:absolute;left:20%;top:24%;width:72%;height:49%;object-fit:contain;object-position:center bottom;z-index:2}
+.endingScreen.failed .endingTitle{top:8%;left:17%;width:65%;height:21%;filter:saturate(.45) brightness(.78)}
+.endingScreen.failed .endingActor{top:25%;left:23%;width:66%;height:47%;filter:saturate(.42) brightness(.8) contrast(.92)}
+.endingPanel{position:absolute;left:4.5%;top:79%;width:91%;height:17%;object-fit:fill;z-index:4}
+.endingCopy{position:absolute;left:13%;top:82%;width:68%;height:10%;z-index:5;display:flex;flex-direction:column;justify-content:center;color:#5a3a24;font-size:clamp(11px,3.2vw,18px);font-weight:650;line-height:1.35;text-shadow:0 1px #fff7}
+.endingCopy strong{font-size:1.05em}
+.endingCopy small{display:block;margin-top:3px;font-size:.82em;line-height:1.45}
+.endingScreen.failed .endingCopy{color:#6b5642}
+.endingButton{position:absolute;right:4%;bottom:max(3%,env(safe-area-inset-bottom));width:21%;aspect-ratio:1;border:0;padding:0;background:center/contain no-repeat transparent;color:#fff6e3;font-weight:800;font-size:clamp(12px,3.7vw,20px);text-shadow:0 2px 3px #5a3a24;z-index:6}
+.endingButton:hover:not(:disabled),.endingButton:focus,.endingButton:active{background-color:transparent;border:0;box-shadow:none}
+.endingButton:active{transform:translateY(6px)}
+.endingFirework{position:absolute;width:31%;aspect-ratio:8/9;object-fit:contain;pointer-events:none;z-index:1;mix-blend-mode:screen;filter:drop-shadow(0 0 8px #ffd77d88)}
+.endingFirework.one{left:-2%;top:9%}
+.endingFirework.two{right:-3%;top:16%;width:27%}
+.endingFirework.three{left:36%;top:4%;width:22%}
 .toolRow{display:flex;align-items:center;gap:6px}
 .gameClock{background:#1b322aeb;border:1px solid #78906a;border-radius:12px;padding:8px 9px;color:#eef4dd;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pointMark.lowStamina{border-color:#e9a376;color:#ffe1b1}
@@ -164,6 +184,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
  <div class="forkPrompt" role="status"><b data-i18n="hud.forkAhead"></b><small data-i18n="hud.chooseFork"></small></div>
 </div>
 <div class="overlay" id="overlay"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
+<section id="ending" class="endingScreen" role="dialog" aria-modal="true" hidden></section>
 <div id="sleepFade" class="sleepFade" aria-hidden="true"></div>
 <section id="opening" class="opening" data-i18n-aria="meta.openingAria">
  <img class="title" data-i18n-alt="meta.gameLogoAlt"><img class="actor" data-i18n-alt="meta.heroAlt"><img class="banner" alt="">
@@ -266,8 +287,9 @@ for(const [id,key] of Object.entries({mapBtn:'ui_map',logBtn:'ui_note',bagBtn:'u
  let svg=$(id).querySelector('svg');if(svg&&art[key]){let img=document.createElement('img');img.className='artIcon';img.src=art[key];img.alt='';svg.replaceWith(img)}
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- let s,modal='',objects=[],exploring=null,last=0,uiTime=0,restTimer=0,campScene=null,bagKey='',mapKey='',toastTimer=0,toastQueue=[];
+ let s,modal='',objects=[],exploring=null,last=0,uiTime=0,restTimer=0,campScene=null,bagKey='',mapKey='',toastTimer=0,toastQueue=[],endingTimer=0;
 function reset(){
+ clearInterval(endingTimer);endingTimer=0;$('ending').hidden=true;
   $('forkLayer').hidden=true;sceneTransition=null;campTransition=null;campScene=null;$('sleepFade').style.opacity=0;
  clearInterval(restTimer);clearTimeout(toastTimer);toastTimer=0;toastQueue=[];$('toast').classList.remove('visible');modal='';$('overlay').classList.remove('show');
  s={hp:100,st:100,food:84,water:84,clock:balance.clock.startHour,warningDay:-1,nightNotice:false,bag:Object.fromEntries(Object.entries(goods).map(([k,g])=>[k,g.initial||0])),level:1,mapSeed:Math.floor(Math.random()*4294967296),node:0,from:0,pos:0,t:0,walk:0,boost:0,rest:0,route:[0],dangerAt:9,logs:[],ended:false};
@@ -281,7 +303,7 @@ function loadLevel(level){
 }
 function nextLevel(){
  if(!s.ended||s.hp<=0)return;
- loadLevel(s.level+1);closeModal();log(tr('log.nextLevel',{level:s.level}));
+ clearInterval(endingTimer);endingTimer=0;$('ending').hidden=true;loadLevel(s.level+1);closeModal();log(tr('log.nextLevel',{level:s.level}));
 }
 function log(msg){
  s.logs.unshift([clockLabel(),msg]);
@@ -505,7 +527,29 @@ function finishAnimal(){
  if(exploring)continueExplore();else closeModal();
 }
 function finish(win){
- s.ended=true;show('end','<h2>'+(win?'🏆 '+tr('finish.winTitle',{level:s.level}):tr('finish.loseTitle'))+'</h2><p>'+(win?tr('finish.winBody'):tr('finish.loseBody'))+'</p><p>'+tr('finish.summary',{time:Math.floor(s.t),health:Math.ceil(s.hp),rests:s.rest,nodes:s.route.length})+'</p><button class="primary" data-act="'+(win?'nextLevel':'reset')+'">'+(win?tr('finish.next'):tr('finish.retry'))+'</button>');
+ s.ended=true;closeModal();endExplore();showEnding(win);
+}
+function showEnding(win){
+ clearInterval(endingTimer);
+ let ending=$('ending'),summary=tr('finish.summary',{time:Math.floor(s.t),health:Math.ceil(s.hp),rests:s.rest,nodes:s.route.length});
+ ending.className='endingScreen '+(win?'success':'failed');
+ ending.hidden=false;
+ ending.setAttribute('aria-label',win?tr('finish.winTitle',{level:s.level}):tr('finish.loseTitle'));
+ let fireworks=win?'<img class="endingFirework one" alt=""><img class="endingFirework two" alt=""><img class="endingFirework three" alt="">':'';
+ ending.innerHTML='<img class="endingBg" src="'+art.opening_bg+'" alt="">'+fireworks+
+  '<img class="endingTitle" src="assets/processed/ending/'+(win?'success':'failed')+'.webp" alt="'+escapeHtml(win?tr('finish.winTitle',{level:s.level}):tr('finish.loseTitle'))+'">'+
+  '<img class="endingActor" src="assets/processed/ending/actor_'+(win?'success':'failed')+'.webp" alt="">'+
+  '<img class="endingPanel" src="'+art.opening_word_banner+'" alt="">'+
+  '<div class="endingCopy"><strong>'+(win?tr('finish.winBody'):tr('finish.loseBody'))+'</strong><small>'+summary+'</small></div>'+
+  '<button class="endingButton" style="background-image:url(\''+art.opening_start_button+'\')" data-ending-action="'+(win?'nextLevel':'reset')+'">'+(win?tr('finish.next'):tr('finish.retry'))+'</button>';
+ if(win){
+  let frames=Array.from({length:8},(_,i)=>'assets/processed/ending/firework_'+String(i+1).padStart(2,'0')+'.webp'),images=[...ending.querySelectorAll('.endingFirework')],offsets=[0,3,6],start=performance.now();
+  const update=()=>images.forEach((image,i)=>image.src=frames[(Math.floor((performance.now()-start)/600)+offsets[i])%frames.length]);
+  update();endingTimer=setInterval(update,600);
+ }
+ ending.querySelector('[data-ending-action]').onclick=e=>{
+  if(e.currentTarget.dataset.endingAction==='nextLevel')nextLevel();else reset();
+ };
 }
 $('dialog').addEventListener('click',e=>{
  let bag=e.target.closest('[data-bag]');
