@@ -36,7 +36,12 @@ node pack-text.cjs --watch
 powershell -ExecutionPolicy Bypass -File generate-intro-audio.ps1
 ```
 
-脚本默认使用系统语音 `Microsoft Huihui Desktop`，并将两段 MP3 写入 `assets/processed/`。
+脚本默认使用在线中文男声 `zh-CN-YunxiNeural`，并将两段 MP3 写入
+`assets/processed/`。首次使用需安装 `edge-tts`：
+
+```powershell
+pip install edge-tts
+```
 
 ## 发布更新
 
