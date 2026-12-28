@@ -21,6 +21,9 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .opening .actor{width:72%;height:47%;top:24%;left:20%;animation:openAppear .9s .15s both}
 .opening .banner{width:91%;height:17%;top:79%;left:4.5%;animation:openAppear .7s .3s both}
 .opening .introText{position:absolute;top:82%;left:13%;width:72%;height:10%;display:grid;align-content:center;color:#5a3a24;font-weight:650;font-size:clamp(11px,3.4vw,19px);line-height:1.35;pointer-events:none}
+.opening .introText [data-typing]{min-height:1.35em}
+.opening .introText.typing [data-typing-cursor]:after{content:"";display:inline-block;width:.08em;height:1em;margin-left:.12em;background:currentColor;vertical-align:-.12em;animation:typeCaret .7s steps(1) infinite}
+@keyframes typeCaret{50%{opacity:0}}
 .opening .startGame{position:absolute;right:4%;bottom:max(3%,env(safe-area-inset-bottom));width:21%;aspect-ratio:1;border:0;background:transparent;padding:0;color:#fff6e3;font-weight:800;text-shadow:0 1px 3px #5a3a24}
 .opening .startGame{isolation:isolate}
 .opening .startGame img{inset:0;width:100%;height:100%;z-index:-1}
@@ -61,6 +64,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .stat.stat-warning{border-color:#f26458;animation:statWarningPulse 1s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){
   .stat.stat-warning{animation:none;border-color:#ff7468;box-shadow:0 0 0 1px #ff7468}
+  .opening .introText.typing [data-typing-cursor]:after{animation:none}
 }
 .track{height:4px;margin-top:5px;background:#10231a}
 .tools{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:7px}
@@ -162,7 +166,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 <div id="sleepFade" class="sleepFade" aria-hidden="true"></div>
 <section id="opening" class="opening" data-i18n-aria="meta.openingAria">
  <img class="title" data-i18n-alt="meta.gameLogoAlt"><img class="actor" data-i18n-alt="meta.heroAlt"><img class="banner" alt="">
- <div class="introText"><span data-i18n="meta.introLine1"></span><br><span data-i18n="meta.introLine2"></span></div>
+ <div class="introText"><span data-i18n="meta.introLine1" data-typing></span><span data-i18n="meta.introLine2" data-typing></span></div>
  <button class="startGame"><img alt=""><span data-i18n="meta.startGame"></span></button>
 </section>
 </main>
@@ -1436,8 +1440,41 @@ opening.style.backgroundImage='url('+art.opening_bg+')';
 for(const [selector,key] of [['.title','taibao_name'],['.actor','taibao_actor'],['.banner','word_banner'],['.startGame img','start_button']]){
  opening.querySelector(selector).src=art['opening_'+key];
 }
+const introText=opening.querySelector('.introText');
+const introLines=[...introText.querySelectorAll('[data-typing]')];
+const introCopy=introLines.map(line=>line.textContent);
+introText.setAttribute('aria-label',introCopy.join(' '));
+introLines.forEach(line=>{line.setAttribute('aria-hidden','true')});
+let introTimer=0;
+function finishIntroTyping(){
+ clearTimeout(introTimer);
+ introText.classList.remove('typing');
+ introLines.forEach((line,i)=>{line.textContent=introCopy[i];line.removeAttribute('data-typing-cursor')});
+}
+function typeIntro(){
+ finishIntroTyping();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ introLines.forEach(line=>line.textContent='');
+ introText.classList.add('typing');
+ let lineIndex=0,charIndex=0,characters=Array.from(introCopy[0]);
+ const tick=()=>{
+  if(opening.hidden)return finishIntroTyping();
+  introLines.forEach(line=>line.removeAttribute('data-typing-cursor'));
+  introLines[lineIndex].setAttribute('data-typing-cursor','');
+  introLines[lineIndex].textContent+=characters[charIndex++];
+  if(charIndex<characters.length){introTimer=setTimeout(tick,65);return}
+  if(lineIndex<introCopy.length-1){
+   lineIndex++;charIndex=0;characters=Array.from(introCopy[lineIndex]);
+   introTimer=setTimeout(tick,260);
+   return;
+  }
+  introTimer=setTimeout(finishIntroTyping,420);
+ };
+ introTimer=setTimeout(tick,650);
+}
+typeIntro();
 opening.querySelector('.startGame').addEventListener('click',()=>{
- gameAudio.unlock();gameAudio.update('day',false);gameAudio.effect('click');opening.hidden=true;closeModal();
+ finishIntroTyping();gameAudio.unlock();gameAudio.update('day',false);gameAudio.effect('click');opening.hidden=true;closeModal();
  log(tr('log.night'));
 });
 $('soundToggle').onclick=()=>{
