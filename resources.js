@@ -37,11 +37,11 @@ window.SURVIVAL_RESOURCES = {
     use: { type: 'consume', effects: { food: 18, hp: -12 }, message: tr('resources.rawMeat.message') },
     draw({ ellipse }) { ellipse(0,-8,13,8,'#a95e52');ellipse(-2,-10,9,5,'#d78b78'); }
   },
-  food: {
-    name: tr('resources.food.name'), icon: '🍓', image: window.GAME_ART?.item_fruit || '', imageHeight: 32, initial: 3,
-    description: tr('resources.food.description'),
+  fruit: {
+    name: tr('resources.fruit.name'), icon: '🍓', image: window.GAME_ART?.item_fruit || '', imageHeight: 32, initial: 3,
+    description: tr('resources.fruit.description'),
     weight: { 草甸: 5, 森林: 3, 河岸: 4, 山路: 2, 丛林: 7, 沼泽: 4, 沙漠: 1, 雪原: 1, 雪山: 1 },
-    use: { type: 'consume', effects: { food: 30, hp: 8 }, message: tr('resources.food.message') },
+    use: { type: 'consume', effects: { food: 12, water: 8, hp: 4 }, message: tr('resources.fruit.message') },
     draw({ ellipse }) {
       ellipse(-6,-9,6,7,'#b84f42'); ellipse(6,-9,6,7,'#d86a50'); ellipse(0,-4,6,7,'#e07c57');
       ellipse(-3,-17,6,3,'#4b783c'); ellipse(5,-17,5,3,'#679047'); ellipse(-8,-12,2,2,'#f1a67b');

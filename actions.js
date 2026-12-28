@@ -29,7 +29,7 @@ window.SURVIVAL_ACTIONS = (() => {
       actions: {
         lightFire: { cost: { wood: 1 }, setsFire: true },
         cookMeat: { cost: { raw_meat: 1 }, result: { cookedMeat: 1 } },
-        brewTea: { cost: { food: 1, water: 1 }, result: { fruitTea: 1 } }
+        brewTea: { cost: { fruit: 1, water: 1 }, result: { fruitTea: 1 } }
       }
     }
   };

@@ -66,6 +66,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .dialogPaper .choice{background:#f6e8c8dd;border-color:#9c764c;color:#5a3a24}
 .dialogPaper .choice:hover:not(:disabled){background:#fff3d6;border-color:#7f5a32}
 .dialogPaper .choice small{color:#765b3d}
+.dialogPaper button,.dialogPaper button:hover:not(:disabled){color:#fff8df}
 .dialogPaper .primary{background:#c68a43;color:#fff8df;border-color:#8b5d2c;box-shadow:0 2px 0 #795028}
 .dialogPaper .primary:hover:not(:disabled){background:#d89a4b;color:#fff8df}
 .dialogPaper .item{background:#ead4a8cc;border-color:#b58a55}
@@ -112,8 +113,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .campOverlay .dialog{overscroll-behavior:contain;scrollbar-width:none}
 .campOverlay .items{gap:6px;grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}
 .campOverlay .item{border-radius:10px;background:transparent;border:0;padding:8px 4px;color:#fff6e3;text-shadow:0 1px 2px #5a3a24}
-.app.bottom-dialog-open .hud{visibility:hidden}
-.app.bottom-dialog-open .exploreLayer,.app.bottom-dialog-open .forkLayer{visibility:hidden}
+.app.bottom-dialog-open .bottomhud,.app.bottom-dialog-open .utility,.app.bottom-dialog-open .campCaption,.app.bottom-dialog-open .explorePanel,.app.bottom-dialog-open .forkPrompt{visibility:hidden}
 @keyframes bottomDialogIn{from{opacity:0;transform:translateX(105%)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.campOverlay .dialog{animation:none}}
 .searchPulse{display:inline-block;width:12px;height:12px;border:2px solid #79966c;border-top-color:#f3d489;border-radius:50%;animation:searchSpin .8s linear infinite}
