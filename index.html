@@ -51,6 +51,37 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .endingFirework.one{left:-2%;top:9%}
 .endingFirework.two{right:-3%;top:16%;width:27%}
 .endingFirework.three{left:36%;top:4%;width:22%}
+.overlay:not(.campOverlay) .dialog{width:min(500px,100%);padding:0;background:transparent;border:0;box-shadow:none;overflow:visible;display:flex;flex-direction:column;gap:0;color:#5a3a24}
+.dialogStage{display:grid;grid-template-columns:124px minmax(0,1fr);align-items:end;min-height:128px;margin:0 2px -25px;position:relative;z-index:2}
+.dialogAvatar{display:flex;align-items:flex-end;justify-content:center;min-width:0}
+.dialogStage .avatarArt{width:124px;height:146px;margin:0;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 4px #14251a44)}
+.dialogSpeech{min-width:0;min-height:94px;border-style:solid;border-width:34px 24px 34px 78px;border-image:url("assets/processed/dialogs/speech.webp") 220 260 220 560 fill stretch;padding:0;display:flex;align-items:center}
+.dialogSpeech h2{margin:0;color:#5a3a24;font-size:18px;line-height:1.35}
+.dialogPaper{position:relative;z-index:1;border-style:solid;border-width:31px 34px;border-image:url("assets/processed/dialogs/parchment.webp") 190 220 fill stretch;padding:42px 30px 31px;min-height:150px;color:#5a3a24}
+.dialogPaper h2{margin:0 0 8px;color:#5a3a24;font-size:21px}
+.dialogPaper p,.dialogPaper .muted{color:#674932;line-height:1.55}
+.dialogPaper .dialogfoot{margin-top:12px}
+.dialogPaper .choice{background:#f6e8c8dd;border-color:#9c764c;color:#5a3a24}
+.dialogPaper .choice:hover:not(:disabled){background:#fff3d6;border-color:#7f5a32}
+.dialogPaper .choice small{color:#765b3d}
+.dialogPaper .primary{background:#c68a43;color:#fff8df;border-color:#8b5d2c;box-shadow:0 2px 0 #795028}
+.dialogPaper .primary:hover:not(:disabled){background:#d89a4b;color:#fff8df}
+.dialogPaper .item{background:#ead4a8cc;border-color:#b58a55}
+.dialogPaper .item small{color:#6e4e30}
+.dialogPaper .resultStat{background:#e6ca98;color:#5a3a24;border:1px solid #b98b50}
+.dialogPaper .pickupHero{background:#ecd6a9aa;border-color:#b18b55}
+.dialogPaper .log{color:#60442c;border-color:#b8915e88}
+.dialogPaper .log time{color:#80603e}
+.dialogPaper .map{background:#e5d4a7}
+.dialogPaper .mapLegend{color:#60442c}
+.dialogPaper .animalStage{margin-inline:auto}
+@media(max-width:420px){
+ .dialogStage{grid-template-columns:105px minmax(0,1fr);min-height:112px;margin-bottom:-21px}
+ .dialogStage .avatarArt{width:105px;height:125px}
+ .dialogSpeech{border-width:29px 20px 29px 66px;min-height:82px}
+ .dialogSpeech h2{font-size:16px}
+ .dialogPaper{border-width:27px 29px;padding:38px 24px 26px}
+}
 .toolRow{display:flex;align-items:center;gap:6px}
 .gameClock{background:#1b322aeb;border:1px solid #78906a;border-radius:12px;padding:8px 9px;color:#eef4dd;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pointMark.lowStamina{border-color:#e9a376;color:#ffe1b1}
@@ -393,7 +424,21 @@ function show(kind,html,cls=''){
  if(kind==='discovery')gameAudio.effect('click',.45);
  $('overlay').classList.toggle('campOverlay',['rest','campMenu','campConfirm'].includes(kind)||!!campScene);
   $('forkLayer').hidden=true;
- modal=kind;$('dialog').className='dialog '+cls;$('dialog').innerHTML=html;$('overlay').classList.add('show');update();
+ modal=kind;$('dialog').className='dialog '+cls;$('dialog').innerHTML=html;decorateDialog();$('overlay').classList.add('show');update();
+}
+function decorateDialog(){
+ let dialog=$('dialog');
+ if($('overlay').classList.contains('campOverlay'))return;
+ let avatarImage=dialog.querySelector('.avatarArt'),heading=dialog.querySelector('h2');
+ let paper=document.createElement('div');paper.className='dialogPaper';
+ while(dialog.firstChild)paper.appendChild(dialog.firstChild);
+ if(avatarImage&&heading){
+  let stage=document.createElement('div');stage.className='dialogStage';
+  let portrait=document.createElement('div');portrait.className='dialogAvatar';
+  let speech=document.createElement('div');speech.className='dialogSpeech';
+  portrait.appendChild(avatarImage);speech.appendChild(heading);stage.append(portrait,speech);
+  dialog.append(stage,paper);
+ }else dialog.appendChild(paper);
 }
 function closeModal(){modal='';$('overlay').classList.remove('show','campOverlay');update()}
 function choice(icon,title,desc,fn,disabled=false){
