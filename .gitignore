@@ -1,0 +1,5 @@
+assets/*
+!assets/processed/
+!assets/processed/**
+
+素材准备/

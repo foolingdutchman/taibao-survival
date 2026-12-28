@@ -1,0 +1,9 @@
+.mapbtn{min-width:120px;padding:6px 7px}
+.mapbtn .illustratedMap{width:108px;height:68px;border-radius:8px;margin:2px 0 0}
+.illustratedMap{background:#d7cca9;border-radius:12px;overflow:hidden}
+.illustratedMap .mapLabel{fill:#443c2c;font-size:12px;font-weight:700;paint-order:stroke;stroke:#ded3ae;stroke-width:3px;stroke-linejoin:round}
+.illustratedMap [role=button]{cursor:pointer}
+.illustratedMap [role=button]:focus-visible{outline:2px solid #765524;outline-offset:3px}
+.mapLegend{display:flex;flex-wrap:wrap;gap:7px 13px;color:#c6d3b8;font-size:12px}
+.mapLegend span{display:flex;align-items:center;gap:5px}
+.mapLegend i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #d0ad65}

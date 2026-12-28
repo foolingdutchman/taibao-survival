@@ -1,0 +1,11 @@
+.animalStage{height:132px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#49604466,transparent 70%);border-radius:12px;margin:8px 0}
+.animalStage img{max-width:85%;max-height:120px;object-fit:contain}
+.animalStage .animalFallback{font-size:64px;line-height:1;display:inline-block}
+.animalStage.escape .animalSprite{animation:animalEscape 1.25s ease-in infinite}
+.animalStage .animalSprite{display:inline-flex;align-items:center;justify-content:center}
+@keyframes animalEscape{
+  0%{transform:translateX(-25%) scale(1);opacity:1}
+  75%{transform:translateX(125%) scale(.65);opacity:1}
+  100%{transform:translateX(165%) scale(.55);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.animalStage.escape .animalSprite{animation:none}}
