@@ -22,6 +22,14 @@ node pack-text.cjs
 
 这会同步生成 `game-text-data.js`，以便直接打开 `index.html` 时也能加载文案。
 
+开发时也可以持续监听文件变化：
+
+```powershell
+node pack-text.cjs --watch
+```
+
+监听到 `game-text.json` 保存后会自动重新生成，按 `Ctrl+C` 停止。GitHub Pages 部署时也会自动执行一次同步，无需手动操作。
+
 ## 发布更新
 
 `master` 分支配置了 GitHub Pages 自动部署。提交并推送后，GitHub Actions 会自动更新线上游戏：
