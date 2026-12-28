@@ -51,7 +51,7 @@ function tickCamp(dt){
   if(c.elapsed>=.9&&!c.sleepApplied){
    c.sleepApplied=true;
    let hours=actions.config.sleep.hours[c.type];
-   advanceNeeds(hoursToSeconds(hours),'rest');
+   advanceNeeds(hoursToSeconds(hours),'sleep');
    actions.sleep(s,c.type);
    log(tr('camp.sleptLog',{hours}));update();
   }

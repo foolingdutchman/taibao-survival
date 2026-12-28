@@ -47,6 +47,9 @@ window.SURVIVAL_RULES = (() => {
   // walk 消耗行走体力，rest 和 search 仅推进时间与生存状态。
   function advance(state, seconds, activity = 'walk', terrain = {}) {
     const dt = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+    if (activity === 'sleep') {
+      return { hp: state.hp, st: state.st, food: state.food, water: state.water, t: state.t + dt };
+    }
     const fatigue = 1 + (config.max - state.hp) / (config.max - config.min) * config.lowHealthStaminaMultiplier;
     const next = {
       ...state,
