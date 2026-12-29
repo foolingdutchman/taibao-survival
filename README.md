@@ -67,6 +67,19 @@ git push
 
 也可以在 GitHub 仓库的 **Actions** 页面手动运行 `Deploy game to GitHub Pages`。
 
+## Bilibili Toy
+
+页面已接入 Bilibili Toy JS SDK，并在非 B 站环境中自动降级，不影响普通网页运行。
+
+生成 Bilibili Toy 合规产物：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File prepare-bilibili-toy.ps1
+node "$HOME\.agents\skills\ai-minigame-publisher\scripts\publish.mjs" pack . --platforms bilibili-toy --out dist-publish
+```
+
+产物位于 `dist-publish/bilibili-toy/`。正式上传前还需要安装官方 `toy` CLI 并完成登录。
+
 ## 素材规则
 
 - `assets/processed/`：已处理并用于游戏的素材，纳入版本控制。
