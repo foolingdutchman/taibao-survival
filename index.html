@@ -591,6 +591,7 @@ function finishAnimal(){
  if(exploring)continueExplore();else closeModal();
 }
 function finish(win){
+ if(win)actions.completeLevel(s,goods);
  s.ended=true;closeModal();endExplore();showEnding(win);
 }
 function showEnding(win){

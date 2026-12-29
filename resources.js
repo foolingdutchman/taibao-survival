@@ -37,6 +37,48 @@ window.SURVIVAL_RESOURCES = {
     use: { type: 'consume', effects: { food: 18, hp: -12 }, message: tr('resources.rawMeat.message') },
     draw({ ellipse }) { ellipse(0,-8,13,8,'#a95e52');ellipse(-2,-10,9,5,'#d78b78'); }
   },
+  cake: {
+    name: tr('resources.cake.name'), icon: '🍰', image: 'assets/processed/properties/cake.webp', initial: 0,
+    description: tr('resources.cake.description'), rare: true,
+    weight: { 草甸: .12, 森林: .1, 河岸: .1, 山路: .08, 丛林: .1, 沼泽: .08, 沙漠: .06, 雪原: .1, 雪山: .08 },
+    use: { type: 'consume', effects: { food: 42, st: 18, hp: 18 }, message: tr('resources.cake.message') }
+  },
+  cola: {
+    name: tr('resources.cola.name'), icon: '🥤', image: 'assets/processed/properties/cola.webp', initial: 0,
+    description: tr('resources.cola.description'), rare: true,
+    weight: { 草甸: .14, 森林: .1, 河岸: .12, 山路: .1, 丛林: .1, 沼泽: .08, 沙漠: .18, 雪原: .1, 雪山: .08 },
+    use: { type: 'consume', effects: { water: 38, st: 30, hp: 8 }, message: tr('resources.cola.message') }
+  },
+  hotpot: {
+    name: tr('resources.hotpot.name'), icon: '🍲', image: 'assets/processed/properties/hotpot.webp', initial: 0,
+    description: tr('resources.hotpot.description'), rare: true,
+    weight: { 草甸: .08, 森林: .08, 河岸: .08, 山路: .06, 丛林: .06, 沼泽: .06, 沙漠: .04, 雪原: .14, 雪山: .16 },
+    use: { type: 'consume', effects: { food: 70, water: 20, st: 28, hp: 32 }, message: tr('resources.hotpot.message') }
+  },
+  instantNoodles: {
+    name: tr('resources.instantNoodles.name'), icon: '🍜', image: 'assets/processed/properties/instant_noddles.webp', initial: 0,
+    description: tr('resources.instantNoodles.description'), rare: true,
+    weight: { 草甸: .12, 森林: .14, 河岸: .12, 山路: .14, 丛林: .1, 沼泽: .08, 沙漠: .08, 雪原: .18, 雪山: .2 },
+    use: { type: 'consume', effects: { food: 48, st: 24, hp: 18 }, message: tr('resources.instantNoodles.message') }
+  },
+  roastChicken: {
+    name: tr('resources.roastChicken.name'), icon: '🍗', image: 'assets/processed/properties/roast_chicken.webp', initial: 0,
+    description: tr('resources.roastChicken.description'), rare: true,
+    weight: { 草甸: .08, 森林: .1, 河岸: .08, 山路: .06, 丛林: .1, 沼泽: .06, 沙漠: .05, 雪原: .08, 雪山: .08 },
+    use: { type: 'consume', effects: { food: 60, st: 32, hp: 24 }, message: tr('resources.roastChicken.message') }
+  },
+  sausage: {
+    name: tr('resources.sausage.name'), icon: '🌭', image: 'assets/processed/properties/sausage.webp', initial: 0,
+    description: tr('resources.sausage.description'), rare: true,
+    weight: { 草甸: .14, 森林: .12, 河岸: .1, 山路: .12, 丛林: .1, 沼泽: .08, 沙漠: .1, 雪原: .14, 雪山: .14 },
+    use: { type: 'consume', effects: { food: 38, st: 20, hp: 12 }, message: tr('resources.sausage.message') }
+  },
+  soda: {
+    name: tr('resources.soda.name'), icon: '🧃', image: 'assets/processed/properties/soda.webp', initial: 0,
+    description: tr('resources.soda.description'), rare: true,
+    weight: { 草甸: .12, 森林: .1, 河岸: .14, 山路: .1, 丛林: .12, 沼泽: .1, 沙漠: .2, 雪原: .1, 雪山: .08 },
+    use: { type: 'consume', effects: { water: 32, st: 24, hp: 6 }, message: tr('resources.soda.message') }
+  },
   fruit: {
     name: tr('resources.fruit.name'), icon: '🍓', image: window.GAME_ART?.item_fruit || '', imageHeight: 32, initial: 3,
     description: tr('resources.fruit.description'),

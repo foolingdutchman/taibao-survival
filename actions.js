@@ -12,6 +12,10 @@ window.SURVIVAL_ACTIONS = (() => {
       quantityMin: 1,
       quantityMaxExtra: 1
     },
+    victory: {
+      rewardMin: 2,
+      rewardMax: 4
+    },
     sleep: {
       staminaPerHour: 15,
       healthPerHour: 5,
@@ -74,6 +78,22 @@ window.SURVIVAL_ACTIONS = (() => {
   function loot(state, resource, quantity) {
     add(state, { [resource]: quantity });
     return state;
+  }
+
+  function completeLevel(state, resources, random = Math.random) {
+    state.hp = window.SURVIVAL_BALANCE.max;
+    state.st = window.SURVIVAL_BALANCE.max;
+    state.food = window.SURVIVAL_BALANCE.max;
+    state.water = window.SURVIVAL_BALANCE.max;
+    const pool = Object.entries(resources).filter(([, resource]) => resource.rare);
+    const count = config.victory.rewardMin + Math.floor(random() * (config.victory.rewardMax - config.victory.rewardMin + 1));
+    const rewards = {};
+    for (let index = 0; index < count; index++) {
+      const [id] = pool[Math.floor(random() * pool.length)];
+      rewards[id] = (rewards[id] || 0) + 1;
+    }
+    add(state, rewards);
+    return rewards;
   }
 
   function useItem(state, itemId, item) {
@@ -153,6 +173,7 @@ window.SURVIVAL_ACTIONS = (() => {
     explore,
     exploreQuantity,
     loot,
+    completeLevel,
     useItem,
     hunt,
     encounter,
