@@ -51,5 +51,7 @@ foreach ($file in $runtimeFiles) {
   Copy-Item -LiteralPath (Join-Path $root $file) -Destination $target
 }
 
-Copy-Item -LiteralPath (Join-Path $root 'assets\processed') -Destination (Join-Path $target 'assets') -Recurse
+$targetAssets = Join-Path $target 'assets'
+New-Item -ItemType Directory -Force -Path $targetAssets | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'assets\processed') -Destination (Join-Path $targetAssets 'processed') -Recurse
 Write-Host "Prepared Bilibili Toy runtime at $target"
