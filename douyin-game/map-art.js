@@ -12,9 +12,9 @@ window.SURVIVAL_MAP_ART = (() => {
     雪山: '<path d="M2 26 14 4 28 26Z" fill="#819aa8"/><path d="m14 4 6 10-6-3-5 5-4 1Z" fill="#e3eef0"/><path d="m20 26 6-12 6 12Z" fill="#a6bac3"/>'
   };
   const colors={草甸:'#c7d4a0',森林:'#a8bf8b',河岸:'#a2cbd0',山路:'#c9b99c',丛林:'#91b483',沼泽:'#a7b58d',沙漠:'#e1c38a',雪原:'#d2e4e9',雪山:'#b8cbd7'};
-  function render({nodes,columns,current,previous,interactive,compact,canChoose,escape}){
+  function layout(columns,compact){
     const w=compact?240:440,h=compact?150:Math.max(290,Math.max(...columns.map(c=>c.length))*65+48);
-    const prefix=compact?'mapMini':'mapFull', positions=new Map();
+    const positions=new Map();
     const left=compact?30:50,right=w-left;
     columns.forEach((ids,col)=>{
       let x=columns.length===1?w/2:left+col*(right-left)/(columns.length-1);
@@ -23,6 +23,11 @@ window.SURVIVAL_MAP_ART = (() => {
         positions.set(id,{x,y});
       });
     });
+    return {w,h,positions};
+  }
+  function render({nodes,columns,current,previous,interactive,compact,canChoose,escape}){
+    const {w,h,positions}=layout(columns,compact);
+    const prefix=compact?'mapMini':'mapFull';
     let out='<svg class="map illustratedMap '+(compact?'miniIllustrated':'fullIllustrated')+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+escape(tr('map.aria'))+'">';
     out+='<defs><linearGradient id="'+prefix+'Paper" x2="1" y2="1"><stop stop-color="#e4d9b5"/><stop offset=".55" stop-color="#cfc49f"/><stop offset="1" stop-color="#b8b28e"/></linearGradient><clipPath id="'+prefix+'Clip"><rect x="1" y="1" width="'+(w-2)+'" height="'+(h-2)+'" rx="12"/></clipPath>';
     for(const [type,art] of Object.entries(glyphs))out+='<symbol id="'+prefix+type+'" viewBox="0 0 32 32">'+art+'</symbol>';
@@ -66,5 +71,5 @@ window.SURVIVAL_MAP_ART = (() => {
     out+='</g><rect x="1" y="1" width="'+(w-2)+'" height="'+(h-2)+'" rx="12" fill="none" stroke="#827454" stroke-width="2"/></svg>';
     return out;
   }
-  return {render};
+  return {render,layout,colors};
 })();

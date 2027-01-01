@@ -7,7 +7,6 @@ let scene = null;
 let sceneName = '';
 let readyCalled = false;
 let enteringDetail = false;
-let safeArea = null;
 
 function scheduleReady() {
   if (readyCalled || document.documentElement.dataset.paused === 'true') return;
@@ -18,11 +17,14 @@ function scheduleReady() {
 }
 
 async function loadScene(name) {
+  if (name === sceneName) return;
   scene?.unmount?.();
+  scene = null;
   document.documentElement.dataset.scene = name;
   sceneName = name;
   if (name === 'detail') {
     const module = await import('./scenes/detail.js');
+    if (sceneName !== name || scene) return;
     scene = module.createScene();
   } else {
     scene = createFeedScene();
@@ -68,11 +70,11 @@ window.addEventListener('douyin-detail-request', () => {
   scene?.enterDetail?.();
 });
 window.addEventListener('resize', () => {
-  safeArea = dy.refreshSafeArea?.() || safeArea;
+  dy.refreshSafeArea?.();
 });
 
 dy.watchSafeArea(snapshot => {
-  safeArea = snapshot;
+  window.taibaoSafeArea = snapshot;
 });
 
 function handleLifecycle(state) {

@@ -1,6 +1,6 @@
 (() => {
   let dictionary = window.GAME_TEXT_DATA;
-  if (location.protocol !== 'file:') {
+  if (location.protocol !== 'file:' && location.protocol !== 'about:') {
     const request = new XMLHttpRequest();
     try {
       request.open('GET', 'game-text.json', false);

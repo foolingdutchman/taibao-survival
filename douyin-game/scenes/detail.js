@@ -1,13 +1,8 @@
 export function createScene() {
   let press = null;
-  let started = false;
   return {
     mount() {
-      window.douyinPreloadRuntimeAssets?.();
-      if (!started) {
-        started = true;
-        setTimeout(() => window.startTaibaoRuntime?.(), 80);
-      }
+      window.startTaibaoRuntime();
     },
     unmount() {
       window.douyinReleaseRuntimeAssets?.();
@@ -18,9 +13,9 @@ export function createScene() {
         press = { id: event.pointerId, x: point.x, y: point.y };
         return;
       }
-      if (!press || event.pointerId !== press.id || type === 'pointercancel') return;
+      if (!press || event.pointerId !== press.id) return;
       if (type === 'pointerup' && Math.hypot(point.x - press.x, point.y - press.y) < 28) {
-        window.douyinCanvasTap?.(point.x, point.y);
+        window.douyinCanvasTap(point.x, point.y);
       }
       press = null;
     }

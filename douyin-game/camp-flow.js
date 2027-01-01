@@ -40,7 +40,7 @@ function campAction(key){
  else if(key==='cookMeat'&&c.fire&&actions.canAfford(s,actions.config.camp.actions.cookMeat.cost)){actions.startCampAction(s,key);c.phase='activity';c.elapsed=0;c.duration=actions.config.camp.activityDuration;c.action=key;}
  else if(key==='brewTea'&&c.fire&&actions.canAfford(s,actions.config.camp.actions.brewTea.cost)){actions.startCampAction(s,key);c.phase='activity';c.elapsed=0;c.duration=actions.config.camp.activityDuration;c.action=key;}
  else return;
- modal='sleep';$('overlay').classList.remove('show');
+ modal='sleep';$('overlay').classList.remove('show');update();
 }
 function tickCamp(dt){
  let c=campScene;if(!c||c.phase==='menu')return;

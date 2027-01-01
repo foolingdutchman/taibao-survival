@@ -24,16 +24,8 @@ const ready=key=>{
  if(!artImages[key]){let image=new Image();image.src=art[key];artImages[key]=image}
  let image=artImages[key];return image.complete&&image.naturalWidth?image:null;
 };
-window.douyinPreloadRuntimeAssets=()=>{
- for(const [key,src] of Object.entries(art)){
-  if(!artImages[key]){
-   const image=new Image();
-   image.src=src;
-   artImages[key]=image;
-  }
- }
-};
 window.douyinReleaseRuntimeAssets=()=>{
+ lastHeroFrame=null;
  const keep=new Set(['opening_bg','opening_taibao_name','opening_taibao_actor','opening_word_banner','opening_start_button']);
  for(const key of Object.keys(artImages)){
   if(keep.has(key))continue;
@@ -88,6 +80,7 @@ for(const [id,key] of Object.entries({mapBtn:'ui_map',logBtn:'ui_note',bagBtn:'u
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  let s,modal='',objects=[],exploring=null,last=0,uiTime=0,restTimer=0,campScene=null,bagKey='',mapKey='',toastTimer=0,toastQueue=[],endingTimer=0;
 function reset(){
+ window.taibaoDialogState=null;
  clearInterval(endingTimer);endingTimer=0;$('ending').hidden=true;
   $('forkLayer').hidden=true;sceneTransition=null;campTransition=null;campScene=null;let fade=$('sleepFade');if(fade)fade.style.opacity=0;
  clearInterval(restTimer);clearTimeout(toastTimer);toastTimer=0;toastQueue=[];$('toast').classList.remove('visible');modal='';$('overlay').classList.remove('show');
@@ -189,7 +182,7 @@ function spawn(){
   let b=e.target.closest('[data-point]');if(b)searchPoint(+b.dataset.point);
  });
  $('leaveExplore').onclick=()=>{if(!modal){endExplore();log(tr('exploration.leaveLog'))}};
-function show(kind,html,cls=''){
+function show(kind,html,cls='',rewardKey=''){
  if(kind==='discovery')gameAudio.effect('click',.45);
  let bottom=['rest','campMenu','campConfirm'].includes(kind)||!!campScene;
  $('overlay').classList.toggle('campOverlay',bottom);
@@ -197,14 +190,32 @@ function show(kind,html,cls=''){
  modal=kind;$('dialog').className='dialog '+cls;$('dialog').innerHTML=html;decorateDialog();$('overlay').classList.add('show');
  const text=v=>String(v||'').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
  const titleMatch=html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
- const paragraphs=[...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map(match=>text(match[1]));
+ const paragraphs=[...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>|<div class="resultStat">([^<]+)<\/div>/gi)].map(match=>text(match[1]||match[2]));
+ const itemTitle=[...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)][1];
+ if(itemTitle)paragraphs.unshift(text(itemTitle[1]));
  const buttons=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)].map(match=>({
-   text:text(match[2]),
-   primary:/\bprimary\b/.test(match[1])
+   text:text(match[2].match(/<strong>(.*?)<\/strong>/)?.[1]||match[2]),
+   description:text(match[2].match(/<small>(.*?)<\/small>/)?.[1]),
+   icon:match[2].match(/<span class="ico"><img[^>]+src="([^"]+)"/)?.[1],
+   symbol:text(match[2].match(/<span class="ico">(.*?)<\/span>/)?.[1]),
+   disabled:/\bdisabled\b/.test(match[1]),
+   bag:match[1].match(/data-bag="([^"]+)"/)?.[1],
+   primary:/\bprimary\b/.test(match[1]),
+   action:(match[1].match(/data-act="([^"]+)"/)||[])[1]||''
  }));
  const avatarMatch=html.match(/<img[^>]+class="(?:[^"]*\s)?avatarArt(?:\s[^"]*)?"[^>]+src="([^"]+)"/i)||
    html.match(/id="searchFrame"[^>]+src="([^"]+)"/i);
- window.taibaoDialogState={kind,title:text(titleMatch?.[1]),paragraphs,buttons,avatar:avatarMatch?.[1]||'',bottom:$('overlay').classList.contains('campOverlay')};
+ window.taibaoDialogState={kind,title:text(titleMatch?.[1]),paragraphs,buttons,avatar:avatarMatch?.[1]||'',bottom,logs:kind==='logs'?s.logs:[],openedAt:performance.now()};
+ if(rewardKey)window.taibaoDialogState.reward={image:resourceImages[rewardKey],icon:goods[rewardKey].icon};
+ if(html.includes('class="animalStage')){
+  const animal=animals.species[currentAnimal];
+  const escaping=kind==='preyResult';
+  const frames=animalFrames(animal,escaping?'run':kind==='danger'?'attack':'idle');
+  window.taibaoDialogState.animal={escaping,icon:animal.icon,frame:now=>{
+   const key=frames[Math.floor(now/animals.runFrameMs)%frames.length];
+   return ready(key)||ready(frames[0])||ready(animal.portraitKey);
+  }};
+ }
  update();
 }
 function decorateDialog(){
@@ -272,17 +283,18 @@ function logMenu(){
 }
  function pickup(kind,qty=1){
  let g=goods[kind];
-  show('pickup','<h2>'+tr('pickup.title')+'</h2>'+avatar('happy')+'<div class="pickupHero">'+visual(kind)+'</div><h2>'+escapeHtml(g.name)+' '+tr('common.quantity',{quantity:qty})+'</h2><p>'+escapeHtml(g.description)+'</p><button class="primary" data-act="'+(exploring?'exploreNext':'close')+'">'+tr('common.confirm')+'</button>');
+  show('pickup','<h2>'+tr('pickup.title')+'</h2>'+avatar('happy')+'<div class="pickupHero">'+visual(kind)+'</div><h2>'+escapeHtml(g.name)+' '+tr('common.quantity',{quantity:qty})+'</h2><p>'+escapeHtml(g.description)+'</p><button class="primary" data-act="'+(exploring?'exploreNext':'close')+'">'+tr('common.confirm')+'</button>','',kind);
 }
 function fork(){
  if(s.node===levelMap.goal){finish(true);return}
+ window.taibaoDialogState=null;
  modal='fork';$('overlay').classList.remove('show');
  let next=nodes[s.node].next;
- $('forkSigns').innerHTML=next.map((id,j)=>{
+ forkSigns=next.map((id,j)=>{
   let n=nodes[id],direction=next.length===1?tr('map.directionForward'):next.length===2?[tr('map.directionLeft'),tr('map.directionRight')][j]:[tr('map.directionLeft'),tr('map.directionStraight'),tr('map.directionRight')][j];
  let supply=biomes[n.type]?.supply||n.name.replace(/ \d+·\d+$/,'');
- return '<button class="forkSign" data-fork-node="'+id+'"><b>'+tr('map.forkTitle',{direction,region:regions[n.type]})+'</b><small>'+tr('map.forkDetails',{risk:tr('map.risks.'+n.risk),supply:escapeHtml(supply)})+'</small></button>';
- }).join('');
+ return {id,title:tr('map.forkTitle',{direction,region:regions[n.type]}),details:tr('map.forkDetails',{risk:tr('map.risks.'+n.risk),supply})};
+ });
  $('forkLayer').querySelector('.forkPrompt b').textContent=next.length===1?tr('map.forkRoad'):tr('map.forkAhead');
  $('forkLayer').querySelector('.forkPrompt small').textContent=next.length===1?tr('map.forkContinue'):tr('map.forkChoose');
  $('forkLayer').hidden=false;positionForkSigns();update();
@@ -343,7 +355,7 @@ function huntAnimal(){
   log(tr('animals.meatLog',{animal:animal.name,quantity:result.quantity}));
   show('preyResult','<h2>'+tr('animals.meatTitle')+'</h2>'+avatar('suprised')+
    '<div class="pickupHero">'+visual(key)+'</div><h2>'+escapeHtml(g.name)+' '+tr('common.quantity',{quantity:result.quantity})+'</h2><p>'+escapeHtml(g.description)+'</p>'+
-   '<button class="primary" data-act="animalDone">'+tr('common.confirm')+'</button>');
+   '<button class="primary" data-act="animalDone">'+tr('common.confirm')+'</button>','',key);
  }else{
   log(tr('animals.escapedLog',{animal:animal.name}));
   show('preyResult','<h2>'+tr('animals.escapedTitle')+'</h2>'+animalVisual(animal,true)+'<p>'+tr('animals.escapedBody',{animal:escapeHtml(animal.name)})+'</p>'+
@@ -380,32 +392,23 @@ function showEnding(win){
   if(e.currentTarget.dataset.endingAction==='nextLevel')nextLevel();else reset();
  };
 }
-function handleDialogClick(e){
- let bag=e.target.closest('[data-bag]');
- if(bag){
-  let k=bag.dataset.bag;
-  if(goods[k].use?.type==='consume'){use(k)}
-  else show('material','<h2>'+visual(k)+' '+escapeHtml(goods[k].name)+'</h2><p>'+escapeHtml(goods[k].description)+'</p><div class="dialogfoot"><button data-act="bag">'+tr('bag.back')+'</button>'+(campScene?'':'<button class="primary" data-act="camp">'+tr('bag.build')+'</button>')+'</div>');
-  return;
- }
- let node=e.target.closest('[data-node]');if(node){goNode(+node.dataset.node);return}
- let b=e.target.closest('[data-act]');if(!b)return;
- let a=b.dataset.act;
+function handleDialogAction(a){
+ if(!a)return;
  if(a.startsWith('node'))goNode(+a.slice(4));
  else if(a.startsWith('rest:'))doRest(a.slice(5));
  else if(a.startsWith('consume:'))use(a.slice(8));
-  else if(a==='exploreNext')continueExplore();
-  else if(a==='acceptExplore'){closeModal();$('exploreLayer').hidden=false;refreshExplore()}
-  else if(a==='skipExplore'){endExplore();closeModal();log(tr('exploration.skipLog'))}
-  else if(a==='dismissWarning')closeModal();
-  else if(a==='warnRest')restMenu(s.st<=0);
-  else if(a==='warnFood'||a==='warnWater')bagMenu();
-  else if(a==='resultOK'){
-   if(pendingInjury){let delta=pendingInjury;pendingInjury=null;resultDialog('injured',tr('animals.restAttack'),delta,'injuryOK')}
-   else closeModal();
-  }
-  else if(a==='injuryOK'){currentAnimal=null;if(s.hp<=0){endExplore();finish(false)}else if(exploring)continueExplore();else closeModal()}
-  else if(a==='close'){closeModal();if(s.pos>=segmentLength-.1&&!exploring)fork()}
+ else if(a==='exploreNext')continueExplore();
+ else if(a==='acceptExplore'){closeModal();$('exploreLayer').hidden=false;refreshExplore()}
+ else if(a==='skipExplore'){endExplore();closeModal();log(tr('exploration.skipLog'))}
+ else if(a==='dismissWarning')closeModal();
+ else if(a==='warnRest')restMenu(s.st<=0);
+ else if(a==='warnFood'||a==='warnWater')bagMenu();
+ else if(a==='resultOK'){
+  if(pendingInjury){let delta=pendingInjury;pendingInjury=null;resultDialog('injured',tr('animals.restAttack'),delta,'injuryOK')}
+  else closeModal();
+ }
+ else if(a==='injuryOK'){currentAnimal=null;if(s.hp<=0){endExplore();finish(false)}else if(exploring)continueExplore();else closeModal()}
+ else if(a==='close'){closeModal();if(s.pos>=segmentLength-.1&&!exploring)fork()}
  else if(a==='nextLevel')nextLevel();
  else if(a==='map')mapMenu();
  else if(a==='bag')bagMenu();
@@ -420,10 +423,22 @@ function handleDialogClick(e){
   let before=snapshot();
   let rate=animals.species[currentAnimal]?.damageRate||1;
   actions.encounter(s,key,rate);
-   log(tr('animals.encounterLog',{animal:animals.species[currentAnimal]?.name||tr('common.unknownAnimal'),choice:rule.name}));
+  log(tr('animals.encounterLog',{animal:animals.species[currentAnimal]?.name||tr('common.unknownAnimal'),choice:rule.name}));
   resultDialog('injured',key==='dodge'?tr('animals.dodgeResult'):tr('animals.encounterDone'),changes(before),'injuryOK');
  }else if(a==='start')closeModal();
  else if(a==='reset')reset();
+}
+window.taibaoDialogAction=handleDialogAction;
+function selectBagItem(k){
+  if(goods[k].use?.type==='consume'){use(k)}
+  else show('material','<h2>'+visual(k)+' '+escapeHtml(goods[k].name)+'</h2><p>'+escapeHtml(goods[k].description)+'</p><div class="dialogfoot"><button data-act="bag">'+tr('bag.back')+'</button>'+(campScene?'':'<button class="primary" data-act="camp">'+tr('bag.build')+'</button>')+'</div>');
+}
+function handleDialogClick(e){
+ let bag=e.target.closest('[data-bag]');
+ if(bag)return selectBagItem(bag.dataset.bag);
+ let node=e.target.closest('[data-node]');if(node){goNode(+node.dataset.node);return}
+ let b=e.target.closest('[data-act]');if(!b)return;
+ handleDialogAction(b.dataset.act);
 }
 $('dialog').addEventListener('click',handleDialogClick);
 window.taibaoDialogClick=button=>handleDialogClick({target:button});
@@ -435,6 +450,8 @@ $('campBtn').onclick=()=>{if(!modal&&!s.ended)restMenu(s.st<=0)};
 $('pause').onclick=()=>{if(modal==='pause')closeModal();else if(!modal&&!s.ended)show('pause','<h2>Ⅱ '+tr('pause.title')+'</h2><p>'+tr('pause.body')+'</p><button class="primary" data-act="close">'+tr('pause.continue')+'</button>')};
 $('reset').onclick=()=>{if(!s.ended)show('reset','<h2>'+tr('reset.title')+'</h2><p>'+tr('reset.body')+'</p><div class="dialogfoot"><button data-act="close">'+tr('common.cancel')+'</button><button class="primary" data-act="reset">'+tr('hud.reset')+'</button></div>');else reset()};
 window.taibaoControls={
+ selectBagItem,searchPoint,goNode,
+ leaveExplore:()=>$('leaveExplore').onclick(),
  map:()=>{if((!modal||modal==='fork')&&!s.ended)mapMenu()},
  bag:()=>{if(!modal&&!s.ended)bagMenu()},
  log:()=>{if(!modal)logMenu()},
@@ -448,7 +465,10 @@ function update(){
  window.taibaoState={
   hp:s.hp,st:s.st,food:s.food,water:s.water,level:s.level,
   region:regions[nodes[s.node].type],clock:(night()?'☾ '+tr('hud.night')+' ':'☀ '+tr('hud.day')+' ')+clockLabel(),
-  progress:Math.floor(progress),ended:s.ended,node:s.node
+  progress:Math.floor(progress),ended:s.ended,node:s.node,bag:s.bag,modal,
+  points:exploring?.points,signs:modal==='fork'?forkSigns:[],
+  nodes,previous:s.from,canChoose:s.pos>=segmentLength-.1,
+  nearby:mapRules.neighborhood(nodes,s.node,s.from,1)
  };
 }
 function tick(dt){
@@ -567,9 +587,10 @@ function branchOffset(u,j){
 function onBranch(u,v){
  return u>=segmentLength&&forkRoutes().length>1&&forkRoutes().some((_,j)=>Math.abs(v-branchOffset(u,j))<3.5);
 }
+let forkSigns=[];
 function positionForkSigns(){
  if(modal!=='fork')return;
- let buttons=[...$('forkSigns').querySelectorAll('button')],n=buttons.length;if(!n)return;
+ let buttons=forkSigns,n=buttons.length;if(!n)return;
  let width=Math.min(135,(W-16)/n-6),gap=width+6;
  let positions=buttons.map((b,j)=>{
   let u=segmentLength+13,v=branchOffset(u,j),[x,y]=project(u,v);
@@ -579,8 +600,7 @@ function positionForkSigns(){
  for(let j=1;j<n;j++)xs[j]=Math.max(xs[j],xs[j-1]+gap);
  if(xs[n-1]>W-width/2-5){xs[n-1]=W-width/2-5;for(let j=n-2;j>=0;j--)xs[j]=Math.min(xs[j],xs[j+1]-gap)}
  positions.forEach(({b,y},j)=>{
-  if(!b||!b.style)return;
-  b.style.width=width+'px';b.style.left=xs[j]+'px';b.style.top=clamp(y-8,H*.29+65,H*.61)+'px';
+  b.width=width;b.x=xs[j];b.y=clamp(y-8,H*.29+65,H*.61);
  });
 }
 function roadSegment(u,step=.5){
@@ -686,7 +706,7 @@ function textureTriangle(image,points,uv){
   let len=Math.hypot(x-cx,y-cy)||1,xx=x+(x-cx)*.65/len,yy=y+(y-cy)*.65/len;
   if(i)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);
  });
- ctx.closePath();
+ ctx.closePath();ctx.clip();
  ctx.transform(a,b,c,d,x0-a*u0-c*v0,y0-b*u0-d*v0);
  ctx.drawImage(image,0,0);ctx.restore();
 }
@@ -927,12 +947,19 @@ function resource(x,y,k,kind,phase){
  else {ctx.font='22px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(g.icon||'◆',0,0)}
  ctx.restore();
 }
-const heroArt=new Image();
-heroArt.src=art.walk_1||'';
+let lastHeroFrame=null;
+function preloadWalkFrames(){
+ for(let i=1;i<=8;i++){
+  ready('walk_'+i);
+  ready('walk_empty_'+i);
+ }
+}
 function hero(x,y,k,t,moving=false){
  let frame=(modal||exploring)&&!moving?1:1+Math.floor(t*9)%8;
- let image=ready((rules.low(s.food)?'walk_empty_':'walk_')+frame);
+ const prefix=rules.low(s.food)?'walk_empty_':'walk_';
+ let image=ready(prefix+frame)||lastHeroFrame||ready(prefix+'1');
  if(image){
+  lastHeroFrame=image;
   let h=70*k,w=h*image.width/image.height;
   ellipse(x+3*k,y+2*k,18*k,5*k,'#34432d55');
   ctx.drawImage(image,x-w*.5,y-h+4*k,w,h);return;
@@ -1129,10 +1156,10 @@ function renderCamp(){
 function render(){
  ctx.clearRect(0,0,W,H);landscape();
  let p=Math.floor(s.pos);
- ctx.save();
+ ctx.save();ctx.beginPath();ctx.rect(0,H*.28,W,H*.72);ctx.clip();
  distantGround(p);ctx.restore();
  panorama();
- ctx.save();
+ ctx.save();ctx.beginPath();ctx.rect(0,H*.28,W,H*.72);ctx.clip();
  for(let u=p+65;u>=p-10;u--)for(let v=26;v>=-26;v--){
   let [x,y,k,d]=perspective(u,v);
   if(d>.3&&x>-100*k&&x<W+100*k&&y>H*.28-25&&y<H+40*k){
@@ -1249,26 +1276,23 @@ function render(){
   if(modal==='fork')positionForkSigns();
 }
  function positionMarks(){
-  let placed=[],buttons=$('pointMarks').querySelectorAll('button');
+  let placed=[];
   exploring.points.forEach((p,i)=>{
    if(p.done)return;
-  let [x,y,k]=perspective(p.u,p.v),b=buttons[i];if(!b||!b.style)return;
+  let [x,y,k]=perspective(p.u,p.v);
    let minY=Math.min(180,H*.30),maxY=Math.max(minY+55,H-230);
    let targetX=clamp(x,26,W-26),targetY=clamp(y-14*k,minY,maxY);
    let candidates=[[targetX,targetY],[targetX-56,targetY],[targetX+56,targetY],[targetX,targetY-60],[targetX,targetY+60],[targetX-56,targetY-60],[targetX+56,targetY-60]];
    let pos=candidates.map(([a,c])=>[clamp(a,26,W-26),clamp(c,minY,maxY)]).find(([a,c])=>placed.every(([px,py])=>Math.hypot(a-px,c-py)>=56))||[targetX,targetY];
-   placed.push(pos);b.style.left=pos[0]+'px';b.style.top=pos[1]+'px';
-   b.textContent='?';b.title=tr('exploration.markerAria',{number:i+1});
+   placed.push(pos);[p.x,p.y]=pos;
   });
  }
 function frame(now){
  if(document.documentElement.dataset.paused==='true'){requestAnimationFrame(frame);return}
- if(!last)last=now;let dt=Math.min(.06,(now-last)/1000);last=now;
- let animal=animals.species[currentAnimal],image=$('animalFrame'),frames=animalFrames(animal,image?.dataset.animation||'idle');
- if(image&&frames.length){
-  let key=frames[Math.floor(now/animals.runFrameMs)%frames.length];
-  if(image.dataset.frame!==key){image.src=art[key];image.dataset.frame=key}
+ if(document.documentElement.dataset.scene!=='detail'||!opening.hidden){
+  last=0;window.renderDouyinUI?.(ctx,W,H);requestAnimationFrame(frame);return;
  }
+ if(!last)last=now;let dt=Math.min(.06,(now-last)/1000);last=now;
  let searchImage=$('searchFrame');
  if(searchImage){
   let frameNumber=1+Math.floor(now/180)%4;
@@ -1387,7 +1411,10 @@ function playIntroNarration(){
  next();
 }
 opening.querySelector('.startGame').addEventListener('click',playIntroNarration);
-window.startTaibaoRuntime=()=>opening.querySelector('.startGame').click();
+window.startTaibaoRuntime=()=>{
+ preloadWalkFrames();
+ playIntroNarration();
+};
 $('soundToggle').onclick=()=>{
  let enabled=gameAudio.toggle();
  $('soundToggle').textContent=enabled?'♫':'×';

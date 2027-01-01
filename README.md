@@ -12,6 +12,13 @@ python -m http.server 8000
 
 然后访问 `http://localhost:8000`。
 
+### 抖音版快速调试
+
+在项目根目录运行 `node preview-douyin.cjs`，用浏览器打开生成的 `douyin-preview.html`。
+修改 `douyin-game` 中的玩法脚本、界面脚本或图片后刷新即可，不需要打包。
+修改 `index.html` 或 `scenes/detail.js` 后重新运行生成命令。此入口只预览详情玩法，
+不模拟抖音宿主；推荐流、切页、安全区和正式包仍需用抖音小站CLI验证。
+
 ## 修改游戏文字
 
 游戏文案统一保存在 `game-text.json`。修改后运行：

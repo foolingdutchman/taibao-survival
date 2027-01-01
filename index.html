@@ -502,8 +502,9 @@ function mapMenu(){
  '<p>'+tr('map.help')+'</p><div class="dialogfoot"><button data-act="close">'+tr('map.close')+'</button></div>');
 }
 function bagMenu(){
- let cells=Object.entries(goods).map(([k,g])=>'<div class="item"><span class="emoji">'+visual(k)+'</span><b>'+escapeHtml(g.name)+'</b><small>'+tr('common.quantity',{quantity:s.bag[k]})+'</small><br><button data-bag="'+k+'" '+(!s.bag[k]?'disabled':'')+'>'+tr('bag.use')+'</button></div>').join('');
- show('bag','<div class="bagHeader"><h2>'+actionIcon('bag','🎒')+' '+tr('bag.title')+'</h2>'+(campScene?'<button class="primary" data-act="campBack">'+tr('bag.returnCamp')+'</button>':'')+'</div><p>'+tr('bag.description')+'</p><div class="items">'+cells+'</div>'+(campScene?'':'<div class="dialogfoot"><button data-act="close">'+tr('bag.close')+'</button></div>'));
+ let owned=Object.entries(s.bag).filter(([k,qty])=>qty>0&&goods[k]);
+ let cells=owned.map(([k,g])=>'<div class="item"><span class="emoji">'+visual(k)+'</span><b>'+escapeHtml(goods[k].name)+'</b><small>'+tr('common.quantity',{quantity:s.bag[k]})+'</small><br><button data-bag="'+k+'">'+tr('bag.use')+'</button></div>').join('');
+ show('bag','<div class="bagHeader"><h2>'+actionIcon('bag','🎒')+' '+tr('bag.title')+'</h2>'+(campScene?'<button class="primary" data-act="campBack">'+tr('bag.returnCamp')+'</button>':'')+'</div><p>'+(owned.length?tr('bag.description'):'背包空空如也，快去探索收集物资吧！')+'</p><div class="items">'+cells+'</div>'+(campScene?'':'<div class="dialogfoot"><button data-act="close">'+tr('bag.close')+'</button></div>'));
 }
 function logMenu(){
  show('logs','<h2>📜 '+tr('log.title')+'</h2><p>'+tr('log.description')+'</p><div class="loglist">'+s.logs.map(([t,msg])=>'<div class="log"><time>'+t+'</time><span>'+msg+'</span></div>').join('')+'</div><div class="dialogfoot"><button data-act="close">'+tr('log.close')+'</button></div>');
