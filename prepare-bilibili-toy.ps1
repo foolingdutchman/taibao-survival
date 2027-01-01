@@ -9,6 +9,7 @@ if (Test-Path $target) {
   Remove-Item -LiteralPath $target -Recurse -Force
 }
 New-Item -ItemType Directory -Path $target | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'bilibili-cover.png') -Destination (Join-Path $target 'cover.png')
 
 $runtimeFiles = @(
   'index.html',

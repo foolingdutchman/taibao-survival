@@ -1,7 +1,7 @@
 {
   "title": "太饱求生",
   "summary": "在荒野中探索、寻找补给、搭建营地，保持饱腹和饮水并前往下一关的休闲生存小游戏。",
-  "cover": "./cover.png",
+  "cover": "./bilibili-cover.png",
   "version": "1.0.0",
   "entryDir": "dist-toy",
   "exclude": [
@@ -16,6 +16,7 @@
     "shelters",
     "terrain",
     "ui",
+    "logo.png",
     "素材准备",
     ".copilot",
     "dist-publish",
