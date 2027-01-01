@@ -24,6 +24,25 @@ const ready=key=>{
  if(!artImages[key]){let image=new Image();image.src=art[key];artImages[key]=image}
  let image=artImages[key];return image.complete&&image.naturalWidth?image:null;
 };
+window.douyinPreloadRuntimeAssets=()=>{
+ for(const [key,src] of Object.entries(art)){
+  if(!artImages[key]){
+   const image=new Image();
+   image.src=src;
+   artImages[key]=image;
+  }
+ }
+};
+window.douyinReleaseRuntimeAssets=()=>{
+ const keep=new Set(['opening_bg','opening_taibao_name','opening_taibao_actor','opening_word_banner','opening_start_button']);
+ for(const key of Object.keys(artImages)){
+  if(keep.has(key))continue;
+  const image=artImages[key];
+  if(image)image.src='';
+  delete artImages[key];
+ }
+ window.douyinReleaseRuntimeImages?.();
+};
 const artIcon=key=>art[key]?'<img class="artIcon" src="'+art[key]+'" alt="">':'';
 const sceneIcon=key=>artIcon(key);
 const sceneBanner=key=>art[key]?'<img class="sceneArt" '+(key==='pig_1'?'id="dangerArt"':'')+' src="'+art[key]+'" alt="">':'';
@@ -175,7 +194,18 @@ function show(kind,html,cls=''){
  let bottom=['rest','campMenu','campConfirm'].includes(kind)||!!campScene;
  $('overlay').classList.toggle('campOverlay',bottom);
   $('forkLayer').hidden=true;
- modal=kind;$('dialog').className='dialog '+cls;$('dialog').innerHTML=html;decorateDialog();$('overlay').classList.add('show');update();
+ modal=kind;$('dialog').className='dialog '+cls;$('dialog').innerHTML=html;decorateDialog();$('overlay').classList.add('show');
+ const text=v=>String(v||'').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+ const titleMatch=html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
+ const paragraphs=[...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map(match=>text(match[1]));
+ const buttons=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)].map(match=>({
+   text:text(match[2]),
+   primary:/\bprimary\b/.test(match[1])
+ }));
+ const avatarMatch=html.match(/<img[^>]+class="(?:[^"]*\s)?avatarArt(?:\s[^"]*)?"[^>]+src="([^"]+)"/i)||
+   html.match(/id="searchFrame"[^>]+src="([^"]+)"/i);
+ window.taibaoDialogState={kind,title:text(titleMatch?.[1]),paragraphs,buttons,avatar:avatarMatch?.[1]||'',bottom:$('overlay').classList.contains('campOverlay')};
+ update();
 }
 function decorateDialog(){
  let dialog=$('dialog');
@@ -193,7 +223,7 @@ function decorateDialog(){
   dialog.append(stage,paper);
  }else dialog.appendChild(paper);
 }
-function closeModal(){modal='';$('overlay').classList.remove('show','campOverlay');update()}
+function closeModal(){modal='';window.taibaoDialogState=null;$('overlay').classList.remove('show','campOverlay');update()}
 function choice(icon,title,desc,fn,disabled=false){
  return '<button class="choice" data-act="'+fn+'" '+(disabled?'disabled':'')+'><span class="ico">'+icon+'</span><span><strong>'+title+'</strong><small>'+desc+'</small></span></button>';
 }

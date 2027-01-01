@@ -3,12 +3,14 @@ export function createScene() {
   let started = false;
   return {
     mount() {
+      window.douyinPreloadRuntimeAssets?.();
       if (!started) {
         started = true;
         setTimeout(() => window.startTaibaoRuntime?.(), 80);
       }
     },
     unmount() {
+      window.douyinReleaseRuntimeAssets?.();
       press = null;
     },
     onPointer(type, point, event) {

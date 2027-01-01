@@ -173,11 +173,12 @@
   const drawDialog = (ctx, W, H) => {
     const dialog = $('dialog');
     if (!$('overlay').classList.contains('show')) return;
-    const buttons = [...dialog.querySelectorAll('button')];
-    const avatar = dialog.querySelector('.avatarArt,.dialogSearchActor img,.animalStage img');
-    const title = dialog.querySelector('h2')?.textContent || '';
-    const body = [...dialog.querySelectorAll('p')].map(node => node.textContent).filter(Boolean).join('\n');
-    const bottom = $('overlay').classList.contains('campOverlay');
+    const state = window.taibaoDialogState || {};
+    const nodes = [...dialog.querySelectorAll('button')];
+    const buttonStates = state.buttons || nodes.map(node => ({ text: node.textContent.trim(), primary: node.classList.contains('primary') }));
+    const title = state.title || dialog.querySelector('h2')?.textContent || '';
+    const body = state.paragraphs?.length ? state.paragraphs.join('\n') : [...dialog.querySelectorAll('p')].map(node => node.textContent).filter(Boolean).join('\n');
+    const bottom = state.bottom ?? $('overlay').classList.contains('campOverlay');
     if (bottom) {
       const board = image('assets/processed/dialogs/bottom-board.webp');
       const y = H - 112;
@@ -192,9 +193,12 @@
       ctx.font = `600 ${Math.max(14, W * .027)}px "Microsoft YaHei",sans-serif`;
       ctx.fillText(body.split('\n')[0] || '', W / 2, areaBottom - 96, W * .82);
       ctx.shadowBlur = 0;
-      const gap = 6, width = (W - 40 - gap * (buttons.length - 1)) / Math.max(1, buttons.length);
-      buttons.forEach((button, i) => {
-        drawButton(ctx, button.textContent.trim(), 20 + i * (width + gap), areaBottom - 75, width, 58, () => window.taibaoDialogClick?.(button), button.classList.contains('primary'));
+      const gap = 6, width = (W - 40 - gap * (buttonStates.length - 1)) / Math.max(1, buttonStates.length);
+      buttonStates.forEach((button, i) => {
+        drawButton(ctx, button.text, 20 + i * (width + gap), areaBottom - 75, width, 58, () => {
+          const target = nodes[i] || nodes[0];
+          if (target) window.taibaoDialogClick?.(target);
+        }, button.primary);
       });
       return;
     }
@@ -210,7 +214,7 @@
       ctx.fillStyle = '#e8d09e';
       ctx.fill();
     }
-    const avatarImage = image(avatar);
+    const avatarImage = image(state.avatar || dialog.querySelector('.avatarArt,.dialogSearchActor img,.animalStage img'));
     if (avatarImage) ctx.drawImage(avatarImage, panelX, panelY - 130, 118, 150);
     if (bubble) ctx.drawImage(bubble, panelX + 104, panelY - 105, panelW - 104, 105);
     ctx.fillStyle = '#5a3a24';
@@ -222,9 +226,12 @@
     ctx.textAlign = 'left';
     const lines = body.split(/\n/).flatMap(line => line.match(/.{1,24}/g) || [line]).slice(0, 4);
     lines.forEach((line, index) => ctx.fillText(line, panelX + 38, panelY + 55 + index * 25, panelW - 76));
-    const width = Math.min(170, (panelW - 60 - (buttons.length - 1) * 10) / Math.max(1, buttons.length));
-    const total = buttons.length * width + Math.max(0, buttons.length - 1) * 10;
-    buttons.forEach((button, index) => drawButton(ctx, button.textContent.trim(), (W - total) / 2 + index * (width + 10), panelY + panelH - 62, width, 42, () => window.taibaoDialogClick?.(button), button.classList.contains('primary')));
+    const width = Math.min(170, (panelW - 60 - (buttonStates.length - 1) * 10) / Math.max(1, buttonStates.length));
+    const total = buttonStates.length * width + Math.max(0, buttonStates.length - 1) * 10;
+    buttonStates.forEach((button, index) => drawButton(ctx, button.text, (W - total) / 2 + index * (width + 10), panelY + panelH - 62, width, 42, () => {
+      const target = nodes[index] || nodes[0];
+      if (target) window.taibaoDialogClick?.(target);
+    }, button.primary));
   };
 
   const drawEnding = (ctx, W, H) => {
@@ -278,5 +285,10 @@
       }
     }
     return false;
+  };
+  window.douyinReleaseRuntimeImages = () => {
+    if (!image.cache) return;
+    for (const value of image.cache.values()) value.src = '';
+    image.cache.clear();
   };
 })();
