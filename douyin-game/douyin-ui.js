@@ -202,6 +202,25 @@
       if (document.documentElement.dataset.scene === 'detail') window.startTaibaoRuntime?.();
       else window.dispatchEvent(new CustomEvent('douyin-detail-request'));
     });
+    if (detail) {
+      const width = 68, height = 44;
+      const left = Math.min(W-12, safe?.safeArea.right ?? W) - width;
+      let top = Math.max(12, safe?.safeArea.top ?? 0);
+      for (const rect of [...(safe?.avoidAreas || [])].sort((a,b)=>a.top-b.top)) {
+        if (left < rect.right && left+width > rect.left && top < rect.bottom && top+height > rect.top)
+          top = rect.bottom+4;
+      }
+      roundRect(ctx,left,top,width,height,22);
+      ctx.fillStyle='rgba(73,48,29,.8)';
+      ctx.fill();
+      ctx.lineWidth=1;
+      ctx.strokeStyle='#f6dfac';
+      ctx.stroke();
+      ctx.font='650 15px system-ui,"Microsoft YaHei",sans-serif';
+      ctx.fillStyle='#fff6e3';
+      ctx.fillText(tr('meta.skipIntro'),left+width/2,top+height/2);
+      addHit(left,top,width,height,window.skipTaibaoIntro);
+    }
   };
 
   const drawHud = (ctx, W, H) => {

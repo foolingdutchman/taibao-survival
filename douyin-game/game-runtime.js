@@ -1358,12 +1358,14 @@ function finishIntroTyping(){
  introLines.forEach((line,i)=>{line.textContent=introCopy[i];line.removeAttribute('data-typing-cursor')});
 }
 function enterGame(){
+ if(opening.hidden)return;
  introPlaying=true;
- introAudio.forEach(audio=>{audio.pause();audio.currentTime=0});
+ introAudio.forEach(audio=>{audio.onended=audio.onerror=null;audio.pause();audio.currentTime=0});
  finishIntroTyping();
  gameAudio.unlock();gameAudio.update('day',false);opening.hidden=true;closeModal();
  log(tr('log.night'));
 }
+window.skipTaibaoIntro=enterGame;
 function playIntroNarration(){
  if(introPlaying)return;
  introPlaying=true;
@@ -1388,6 +1390,7 @@ function playIntroNarration(){
   update();
  };
  const next=()=>{
+  if(ended||opening.hidden)return;
   cancelAnimationFrame(introAnimation);
   if(index>=introAudio.length){finish();return}
   let audio=introAudio[index];
@@ -1395,6 +1398,7 @@ function playIntroNarration(){
   audio.onerror=()=>finish();
   typeFromAudio(audio);
   audio.play().catch(()=>{
+   if(ended||opening.hidden)return;
    cancelAnimationFrame(introAnimation);
    if(reduced){
     introLines[index].textContent=introCopy[index];

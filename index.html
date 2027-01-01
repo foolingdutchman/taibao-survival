@@ -27,6 +27,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
 .opening .introText.typing [data-typing-cursor]:after{content:"";display:inline-block;width:.08em;height:1em;margin-left:.12em;background:currentColor;vertical-align:-.12em;animation:typeCaret .7s steps(1) infinite}
 @keyframes typeCaret{50%{opacity:0}}
 .opening .startGame:disabled{cursor:wait;filter:saturate(.65);opacity:.8}
+.opening .skipIntro{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-height:44px;padding:8px 18px;border-radius:24px;border-color:#f6dfac;background:#49301dcc;color:#fff6e3;font-size:15px;font-weight:650}
 .opening .startGame{position:absolute;right:4%;bottom:max(3%,env(safe-area-inset-bottom));width:21%;aspect-ratio:1;border:0;background:transparent;padding:0;color:#fff6e3;font-weight:800;text-shadow:0 1px 3px #5a3a24}
 .opening .startGame{isolation:isolate}
 .opening .startGame img{inset:0;width:100%;height:100%;z-index:-1}
@@ -236,6 +237,7 @@ body{overflow:hidden;background:radial-gradient(ellipse at center,#30493a,#101e1
  <img class="title" data-i18n-alt="meta.gameLogoAlt"><img class="actor" data-i18n-alt="meta.heroAlt"><img class="banner" alt="">
  <div class="introText"><span data-i18n="meta.introLine1" data-typing></span><span data-i18n="meta.introLine2" data-typing></span></div>
  <button class="startGame"><img alt=""><span data-i18n="meta.startGame"></span></button>
+ <button class="skipIntro" type="button" data-i18n="meta.skipIntro"></button>
 </section>
 </main>
 <script src="game-text-data.js"></script>
@@ -1573,8 +1575,9 @@ function finishIntroTyping(){
  introLines.forEach((line,i)=>{line.textContent=introCopy[i];line.removeAttribute('data-typing-cursor')});
 }
 function enterGame(){
+ if(opening.hidden)return;
  introPlaying=true;
- introAudio.forEach(audio=>{audio.pause();audio.currentTime=0});
+ introAudio.forEach(audio=>{audio.onended=audio.onerror=null;audio.pause();audio.currentTime=0});
  finishIntroTyping();
  gameAudio.unlock();gameAudio.update('day',false);opening.hidden=true;closeModal();
  log(tr('log.night'));
@@ -1605,6 +1608,7 @@ function playIntroNarration(){
   update();
  };
  const next=()=>{
+  if(ended||opening.hidden)return;
   cancelAnimationFrame(introAnimation);
   if(index>=introAudio.length){finish();return}
   let audio=introAudio[index];
@@ -1612,6 +1616,7 @@ function playIntroNarration(){
   audio.onerror=()=>finish();
   typeFromAudio(audio);
   audio.play().catch(()=>{
+   if(ended||opening.hidden)return;
    cancelAnimationFrame(introAnimation);
    if(reduced){
     introLines[index].textContent=introCopy[index];
@@ -1628,6 +1633,7 @@ function playIntroNarration(){
  next();
 }
 opening.querySelector('.startGame').addEventListener('click',playIntroNarration);
+opening.querySelector('.skipIntro').addEventListener('click',enterGame);
 $('soundToggle').onclick=()=>{
  let enabled=gameAudio.toggle();
  $('soundToggle').textContent=enabled?'♫':'×';
