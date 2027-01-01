@@ -1,0 +1,17 @@
+window.GAME_AUDIO_DATA={
+  day:'assets/audio/bgm/bgm_day.mp3',
+  night:'assets/audio/bgm/bgm_night.mp3',
+  camp:'assets/audio/bgm/bgm_camp.mp3',
+  danger:'assets/audio/bgm/bgm_danger.mp3',
+  sleepMusic:'assets/audio/bgm/bgm_sleep.mp3',
+  victory:'assets/audio/bgm/bgm_victory.mp3',
+  gameover:'assets/audio/bgm/bgm_gameover.mp3',
+  explore:'assets/audio/actions/exploer.mp3',
+  building:'assets/audio/camp/building.mp3',
+  drink:'assets/audio/camp/drinking.mp3',
+  eat:'assets/audio/camp/eat.mp3',
+  fire:'assets/audio/camp/fire_burning.mp3',
+  sleep:'assets/audio/camp/sleep.mp3',
+  step:'assets/audio/foodsteps/step.mp3',
+  click:'assets/audio/ui/click.mp3'
+};

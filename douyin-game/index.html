@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="openplay-orientation" content="portrait">
+<title>太饱求生</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101e1b;touch-action:none}
+#world{display:block;width:100%;height:100%}
+.bridge-dom{position:absolute;left:-10000px;top:0;width:1px;height:1px;overflow:hidden}
+.bridge-dom *{position:static!important}
+</style>
+<script defer src="douyin-interact-bridge-sdk.js"></script>
+</head>
+<body>
+<canvas id="world" aria-label="太饱求生"></canvas>
+<div class="bridge-dom" aria-hidden="true">
+  <div id="campCaption"></div>
+  <section id="stats"></section>
+  <span id="region"></span>
+  <div id="miniMap"></div>
+  <span id="clock"></span>
+  <button id="mapBtn"></button><button id="logBtn"></button>
+  <button id="soundToggle" aria-pressed="true">♫</button><button id="pause"></button><button id="reset"></button>
+  <button id="bagBtn"></button><span id="pct">0%</span><i id="prog"></i><button id="campBtn"></button>
+  <div id="toast"></div>
+  <div id="exploreLayer"><div id="pointMarks"></div><small id="exploreHint"></small><button id="leaveExplore"></button></div>
+  <div id="forkLayer"><div id="forkSigns"></div><div class="forkPrompt"><b></b><small></small></div></div>
+  <div id="overlay"><div id="dialog" role="dialog"></div></div>
+  <div id="sleepFade"></div>
+  <section id="ending"></section>
+  <section id="opening">
+    <img class="title"><img class="actor"><img class="banner">
+    <div class="introText"><span data-typing></span><span data-typing></span></div>
+    <button class="startGame"><img><span>开始游戏</span></button>
+  </section>
+</div>
+<script src="game-text-data.js"></script>
+<script src="localization.js"></script>
+<script src="art-data.js"></script>
+<script src="audio-paths.js"></script>
+<script src="game-audio.js"></script>
+<script src="animals.js"></script>
+<script src="resources.js"></script>
+<script src="survival.js"></script>
+<script src="actions.js"></script>
+<script src="camp-flow.js"></script>
+<script src="map.js"></script>
+<script src="map-art.js"></script>
+<script src="biomes.js"></script>
+<script src="biome-art.js"></script>
+<script src="game-runtime.js"></script>
+<script src="douyin-ui.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
